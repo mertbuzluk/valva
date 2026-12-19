@@ -2,6 +2,38 @@ import { parseAbiItem, type PublicClient, type Hex } from "viem";
 import { valvaAbi } from "./abis";
 import { MARKETS } from "./addresses";
 
+const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11" as const;
+
+/// Sum of active remaining USDC per side (book + waitlist). Computed off-chain to keep the contract small.
+export async function openInterest(client: PublicClient, valva: Hex, asset: Hex): Promise<readonly [bigint, bigint]> {
+  const lists = await client.multicall({
+    multicallAddress: MULTICALL3,
+    allowFailure: false,
+    contracts: [
+      { address: valva, abi: valvaAbi, functionName: "bookIds", args: [asset, true] },
+      { address: valva, abi: valvaAbi, functionName: "waitIds", args: [asset, true] },
+      { address: valva, abi: valvaAbi, functionName: "bookIds", args: [asset, false] },
+      { address: valva, abi: valvaAbi, functionName: "waitIds", args: [asset, false] },
+    ],
+  }) as unknown as (readonly bigint[])[];
+  const askIds = [...lists[0], ...lists[1]];
+  const ids = [...askIds, ...lists[2], ...lists[3]];
+  if (ids.length === 0) return [0n, 0n];
+  const orders = (await client.multicall({
+    multicallAddress: MULTICALL3,
+    allowFailure: false,
+    contracts: ids.map((id) => ({ address: valva, abi: valvaAbi, functionName: "orders", args: [id] })) as any,
+  })) as unknown as (readonly unknown[])[];
+  let asks = 0n;
+  let bids = 0n;
+  orders.forEach((o, i) => {
+    const remaining = o[3] as bigint;
+    if (i < askIds.length) asks += remaining;
+    else bids += remaining;
+  });
+  return [asks, bids];
+}
+
 export type MarketBook = { key: string; asks: number; bids: number; quoteBps: number; quoteVolume: number; quotePairs: number };
 export type RoundRow = { roundId: string; market: string; priceBps: number; pairCount: number; volume: number; tx: Hex; block: string };
 
@@ -10,7 +42,7 @@ export async function readBooks(client: PublicClient, valva: Hex): Promise<Marke
   return Promise.all(
     MARKETS.map(async (m) => {
       const [oi, q] = await Promise.all([
-        client.readContract({ address: valva, abi: valvaAbi, functionName: "openInterest", args: [m.asset] }) as Promise<readonly [bigint, bigint]>,
+        openInterest(client, valva, m.asset as Hex),
         client.readContract({ address: valva, abi: valvaAbi, functionName: "quote", args: [m.asset] }).catch(() => [0n, 0n, 0n]) as Promise<readonly bigint[]>,
       ]);
       return {
