@@ -198,7 +198,7 @@ Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor:
 | Slither statik analiz | Her uyarı incelendi; yüksek seviye uyarılar bilinçli tasarım veya yanlış alarm, gerçek açık yok | [`docs/slither.md`](docs/slither.md) |
 | Ön doğrulama: gerçek Aave ile adım adım takas | Geçti | [`docs/preflight.md`](docs/preflight.md) |
 | Gaz: tek çift (fiyat + takas aynı işlemde) | 1.725.894 | [`gas-report.txt`](docs/gas-report.txt) |
-| Gaz: 20 çiftlik grup | ~13,5M | [`gas-report.txt`](docs/gas-report.txt) |
+| Gaz: 20 çiftlik grup | ~13,5M (toplu tur ölçümü) | [`test-results.md`](docs/test-results.md) |
 | Kontrat boyutu | Valva 24.142 B, ValvaCash 3.469 B (24.576 B sınırının altında) | [`sizes.txt`](docs/sizes.txt) |
 
 **Invariant'lar (her durumda doğru kalması gerekenler):**
