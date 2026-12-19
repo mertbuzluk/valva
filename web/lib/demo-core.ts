@@ -195,7 +195,12 @@ export class Demo {
     const deadline = Number(block.timestamp) + ttlSec;
     const dep = await this.requiredDeposit(amount);
     // UI rule (22.1): approve only what the order needs, never unlimited.
-    if (side === "ask") await this.approve(owner, MONAD.aUsdc as Hex, amount + amount / 100_000n + 10n); // Aave 1-wei rounding per partial fill
+    if (side === "ask") {
+      // The allowance backs all of this owner's open asks; +buffer for Aave's 1-wei rounding per partial fill.
+      const open = (await this.client.readContract({ address: this.valva, abi: valvaAbi, functionName: "askOpen", args: [owner] })) as bigint;
+      const total = open + amount;
+      await this.approve(owner, MONAD.aUsdc as Hex, total + total / 100_000n + 10n);
+    }
     else {
       const [pU, pC] = await Promise.all([this.price(MONAD.usdc as Hex), this.price(m.asset)]);
       await this.approve(owner, m.aToken, toCollateral(amount, pU, pC, BigInt(bps), m.decimals) + 10n);

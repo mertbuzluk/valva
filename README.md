@@ -145,7 +145,7 @@ Krizde "herkes" çıkmak istemez; **yatırımcılar** çıkmak ister, **borçlul
 Fiyat, Aave'nin kendi fiyat kaynağına (AaveOracle) göre yüzde olarak verilir; syrupUSDC'nin kaynağı Maple'daki iç değeri izler, borsada alım satımla oynatılamaz. Tur fiyatı %95–%105 aralığına sınırlı. Aave fiyatı ile ikinci bir kaynak arasında %1'den fazla fark 10 blok sürerse **devre kesici** pazarı bekletir.
 
 **Valva paramı tutuyor mu? Kaçarsa?**
-Hayır. Teklif verirken para Valva'ya gitmez, cüzdanınızda kalır. Kontrat güncellenemez, yöneticinin parayı çekecek bir fonksiyonu yok. İptal ve depozito iadesi her zaman açık (I5 invariantı).
+Hayır. Teklif verirken para Valva'ya gitmez, cüzdanınızda kalır. Kontrat güncellenemez, yöneticinin parayı çekecek bir fonksiyonu yok. Tura girmemiş bir teklif her an iptal edilir; tura girmişse tur bitince iptal edilir, takası (`execute`) herkes çağırabildiği için gerekirse turu kullanıcı kendisi bitirir. Depozito iadesi her zaman açık (I5 invariantı).
 
 **Biri sahte teklif verip turu bozarsa?**
 Fiyat hesaplanmadan önce her teklif kontrol edilir (izin, bakiye, borç, süre, teklif yaşı). Geçersiz teklif fiyatı kaydıramaz, depozitosu **zarar gören karşı tarafa** verilir. Takas sırasında bir çift bozulursa sadece o çift geri alınır, diğerleri devam eder.
@@ -160,7 +160,7 @@ Hayır. Valva, Aave'nin herkese açık fonksiyonlarını (`repay`, `withdraw`, a
 Alacak, borç ve teminat zaten zincirde, Aave'nin içinde. "Ya hepsi ya hiçbiri" garantisi ancak tek bir zincir işlemiyle verilebilir; merkezi bir aracı önce iki tarafın parasını emanet almak zorunda kalırdı. Problem bugün Monad'daki gerçek Aave havuzunda yaşanıyor ve Monad'ın hızı kriz anında sık turlarla çok sayıda kişiyi saniyeler içinde eşleştirmeyi mümkün kılıyor.
 
 **Gelir modeli ne?**
-Eşleşen tutarın **binde 1'i** (%0,1). Bunun %20'si turu çalıştıran keeper'a (turları herkes çalıştırabilir), %80'i hazineye. Token yok. Ayşe için %23 kayba, Burak için borsa kaymasına karşı çok küçük bir maliyet.
+Takas edilen teminatın **binde 1'i** (%0,1); Ayşe'nin kendi belirlediği alt sınır bu ücret düşüldükten sonra korunur. Bunun %20'si turu çalıştıran keeper'a (turları herkes çalıştırabilir), %80'i hazineye. Token yok. Ayşe için %23 kayba, Burak için borsa kaymasına karşı çok küçük bir maliyet.
 
 **Ölçeklenir mi?**
 Pazar başına 50 alış + 50 satış teklifi + 50 kişilik bekleme listesi. Bir tur 20'şer çiftlik gruplarla yürür; 20 çift ~13,5M gaz (Monad blok sınırının altında). TOPLU TUR demosu 50 yatırımcı + 50 borçluyu tek turda eşleştiriyor; borçlular ana ağdaki **gerçek** Aave borçluları.
@@ -248,6 +248,7 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 | Ayşe her zaman teminatın **kendisini** alır; teminat kasasında nakit yoksa çift cezasız bekler | Ayşe'nin bir kilitli kasadan çıkıp başka bir kilitli kasaya girmesi |
 | Tasfiye edilebilir durumdaki borçlunun teklifi cezasız kapanır | Takas edilemeyen bir teklifin her turda defteri tıkaması |
 | Aave'nin birkaç wei'lik yuvarlaması ceza sayılmaz | İzni tam tutar kadar veren dürüst kullanıcının cezalanması |
+| Ön kontrol, kullanıcının bakiyesini **bütün açık satış tekliflerinin toplamıyla** karşılaştırır | Aynı 1.000 aUSDC ile iki pazarda iki teklif verip fiyatı şişirmek |
 | Arayüz asla sınırsız izin istemez; yapay zeka anahtarı sadece sunucuda | Cüzdan ve anahtar sızıntısı |
 
 **Uç durumlar da düşünüldü:** wash trading kârsızdır (%0,1 ücret ödenir, sadece %20'si keeper'a döner). Herhangi bir sebeple sistem durdurulsa bile fonlar zaten kullanıcıların cüzdanındadır; Valva'da kilitli para yoktur.

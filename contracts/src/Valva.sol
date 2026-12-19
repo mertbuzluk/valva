@@ -149,6 +149,9 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
     mapping(uint256 => uint256) public deposits;
     /// @notice MON that an address can pull with withdrawDeposit() (refunds and slashes, 22.2 #6).
     mapping(address => uint256) public credits;
+    /// @notice Sum of an address's active ask remainders across all markets. The pre-check compares the
+    ///         owner's aUSDC balance and allowance against this total, so one 1.000 aUSDC cannot back two asks.
+    mapping(address => uint256) public askOpen;
 
     mapping(address => Market) public markets;
     address[] public marketList;
@@ -552,6 +555,7 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
 
         // Effects before interactions (22.2 #1): reduce remaining amounts first; a revert restores them.
         orders[p.askId].remaining -= uint128(amt);
+        askOpen[orders[p.askId].owner] -= amt;
         orders[p.bidId].remaining -= uint128(amt);
 
         uint256 usdcBefore = usdc.balanceOf(address(this));
@@ -714,8 +718,10 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
         amt = o.remaining;
         if (amt < minOrder) return (R_DUST, 0);
         if (o.isAsk) {
-            if (aUsdc.allowance(o.owner, address(this)) + ROUNDING < amt) return (R_ALLOWANCE, 0);
-            if (aUsdc.balanceOf(o.owner) + ROUNDING < amt) return (R_BALANCE, 0);
+            // Against all of the owner's open asks, not just this one (no double-booking across markets).
+            uint256 open = askOpen[o.owner];
+            if (aUsdc.allowance(o.owner, address(this)) + ROUNDING < open) return (R_ALLOWANCE, 0);
+            if (aUsdc.balanceOf(o.owner) + ROUNDING < open) return (R_BALANCE, 0);
         } else {
             uint256 debt = debtUsdc.balanceOf(o.owner);
             // No debt at all: a fake bid (T6) is slashed; a bid that already filled partly and whose debt is
@@ -801,6 +807,7 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
         if (msg.value != requiredDeposit(amount)) revert WrongDeposit();
 
         id = nextOrderId++;
+        if (isAsk) askOpen[msg.sender] += amount;
         orders[id] = Order({
             owner: msg.sender,
             market: market,
@@ -885,8 +892,11 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
         orders[id].loc = Loc.NONE;
     }
 
+    /// @dev Deactivates an order: off the books, out of the owner's open-ask total.
     function _unlist(uint256 id) internal {
         Order storage o = orders[id];
+        o.active = false;
+        if (o.isAsk) askOpen[o.owner] -= o.remaining;
         if (o.loc == Loc.NONE) return;
         uint256[] storage list = o.loc == Loc.BOOK ? _book[o.market][o.isAsk] : _wait[o.market][o.isAsk];
         bool wasBook = o.loc == Loc.BOOK;
@@ -899,7 +909,6 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
         if (o.owner != msg.sender) revert NotOwner();
         if (o.isAsk != isAsk || !o.active) revert OrderNotActive();
         if (o.pending != 0) revert OrderInRound();
-        o.active = false;
         _unlist(id);
         _release(id, o.owner);
         emit OrderCancelled(id);
@@ -909,7 +918,6 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
     function _close(uint256 id, uint8 reason) internal {
         Order storage o = orders[id];
         if (!o.active) return;
-        o.active = false;
         _unlist(id);
         _release(id, o.owner);
         emit OrderClosed(id, reason);
@@ -919,7 +927,6 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
     function _slash(uint256 id, uint8 reason, address to) internal {
         Order storage o = orders[id];
         if (!o.active) return;
-        o.active = false;
         _unlist(id);
         address recipient = to == address(0) ? treasury : to;
         _release(id, recipient);

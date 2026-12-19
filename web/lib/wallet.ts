@@ -90,7 +90,12 @@ export async function postOrder(opts: {
     token = MONAD.aUsdc as Hex;
     // Aave rounds aToken transfers up by 1 wei, so each partial fill uses 1 wei more allowance than it moves.
     // A tiny buffer keeps an honest order valid across partial fills; Valva still only pulls the matched amount.
-    approveAmt = amount + amount / 100_000n + 10n;
+    // One allowance and one balance back all of this address's open asks (the contract checks the total).
+    const open = (await pub.readContract({ address: valva, abi: valvaAbi, functionName: "askOpen", args: [account.address] })) as bigint;
+    const bal = (await pub.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [account.address] })) as bigint;
+    if (bal < open + amount)
+      throw new Error(`Açık tekliflerin (${Number(open) / 1e6} USDC) ile bu teklif birlikte aUSDC bakiyeni aşıyor. Önce bir teklifini iptal et ya da tutarı düşür.`);
+    approveAmt = open + amount + (open + amount) / 100_000n + 10n;
   } else {
     token = m.aToken;
     const col = (await pub.readContract({ address: valva, abi: valvaAbi, functionName: "toCollateral", args: [m.asset, amount, BigInt(bps)] })) as bigint;

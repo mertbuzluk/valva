@@ -866,4 +866,25 @@ contract ValvaForkTest is ValvaBase {
         assertGt(valva.credits(burak), 0, "burak deposit refunded");
         assertGt(debtUsdc.balanceOf(burak), 999e6, "nothing swapped");
     }
+
+    /// T45: one 1.000 aUSDC cannot back two asks in two markets. The pre-check compares the owner's
+    ///      balance with all open asks, so the double-booked ask leaves before any price is computed.
+    function test_T45_noDoubleBookingAcrossMarkets() public {
+        address ayse = _ayse("ayse", 1000e6);
+        vm.prank(ayse);
+        aUsdc.approve(address(valva), 2000e6);
+        uint256 s1 = _ask(ayse, 1000e6, 9850);
+        uint256 dep = valva.requiredDeposit(1000e6);
+        vm.prank(ayse);
+        uint256 e1 = valva.postAsk{value: dep}(M.USDE, 1000e6, 9850, deadline);
+        assertEq(valva.askOpen(ayse), 2000e6);
+        address burak = _burak("burak", 1000e6);
+        _bid(burak, 1000e6, 9950);
+        _settle();
+        assertFalse(_active(s1), "over-committed ask removed before pricing");
+        assertGt(debtUsdc.balanceOf(burak), 999e6, "it never traded");
+        assertEq(valva.credits(burak), dep, "the slashed deposit went to the injured bid");
+        assertTrue(_active(e1), "the remaining ask is fully backed again");
+        assertEq(valva.askOpen(ayse), 1000e6);
+    }
 }
