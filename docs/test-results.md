@@ -1,6 +1,6 @@
 # Test sonuçları — canlı Monad ana ağ kopyası
 
-19 Aralık 2026, Windows makinede forge 1.11.0 ile, `--rpc-url https://rpc.monad.xyz` (o anki son blok, yaklaşık **132.117.000–132.119.071**). Gerçek Aave V3.7 Pool, aToken’lar ve Morpho Blue; Aave ya da Morpho için sahte kontrat yok; yalnızca T43, T44, T46 uç durumu kurmak için tek bir okuma değerini `vm.mockCall` ile değiştirir.
+19 Aralık 2026, Windows makinede forge 1.11.0 ile, `--rpc-url https://rpc.monad.xyz` (o anki son blok, yaklaşık **132.117.000–132.119.071**). Gerçek Aave V3.7 Pool, aToken’lar ve Morpho Blue; Aave ya da Morpho için sahte kontrat yok; yalnızca T12, T17, T43, T44, T46 uç durumu kurmak için tek bir çağrıyı `vm.mockCall` ile değiştirir; T15 devre kesici için bir test fiyat kaynağı kullanır.
 
 | Paket | Sonuç | Süre | Ham çıktı |
 |---|---|---|---|
@@ -18,12 +18,12 @@ Kabul kriterleri (§12): T1–T7, T9 ✅ · güvenlik testleri T18–T24 ✅, T3
 | İşlem | Gaz |
 |---|---|
 | Tek çift: `settle` + takas aynı işlemde | **1.725.894** |
-| `execute(roundId, 20)` (20 çift) | ~13,4–13,7M (30M blok sınırının altında; tur başına 20 çift güvenli) |
+| `execute(roundId, 20)` (20 çift) | ~13,4–13,7M (işlem başına 30M gaz sınırının altında; tur başına 20 çift güvenli) |
 | `settle` (50+50 defter, ön kontrol + fiyat) | ~7,3M |
-| `postAsk` / `postBid` | ~226k |
-| `cancelAsk` | ~107k (ortalama) |
-| `quote` (view) | ~0,45–0,64M |
-| Deploy | 5,35M |
+| `postAsk` / `postBid` | 271k / 243k |
+| `cancelAsk` | ~107k (ortalama, önceki tam koşu) |
+| `quote` (view) | ~0,45–0,64M (önceki tam koşu) |
+| Deploy | 5,41M |
 
 ## Testler sırasında bulunan ve düzeltilen konular
 

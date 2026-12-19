@@ -21,7 +21,7 @@ async function main() {
   const client = createPublicClient({ transport: http(rpc) });
   const wallet = pk ? createWalletClient({ account: privateKeyToAccount(pk), transport: http(rpc) }) : undefined;
 
-  const send = async (fn: "settle" | "execute", args: readonly unknown[]) => {
+  const send = async (fn: "settle" | "execute" | "pokeBreaker", args: readonly unknown[]) => {
     if (wallet) {
       const { request } = await client.simulateContract({ account: wallet.account, address: valva, abi: valvaAbi, functionName: fn, args: args as any });
       const hash = await wallet.writeContract({ ...request, gas: 29_000_000n });
@@ -39,6 +39,10 @@ async function main() {
   for (;;) {
     for (const m of MARKETS) {
       try {
+        // Circuit breaker (S7): if the market has a second price source, record any deviation every
+        // loop so the 10-block clock starts at once instead of at the next settle.
+        const mk = (await client.readContract({ address: valva, abi: valvaAbi, functionName: "markets", args: [m.asset] })) as readonly unknown[];
+        if (mk[3] && mk[3] !== "0x0000000000000000000000000000000000000000") await send("pokeBreaker", [m.asset]);
         const active = (await client.readContract({ address: valva, abi: valvaAbi, functionName: "activeRound", args: [m.asset] })) as bigint;
         if (active !== 0n) {
           const h = await send("execute", [active, 20n]);
