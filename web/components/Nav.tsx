@@ -15,7 +15,7 @@ export function Nav() {
   return (
     <header className="top">
       <div className="wrap">
-        <Link href="/" className="brand">VAL<span>V</span>A</Link>
+        <Link href="/" className="brand">Val<span>v</span>a</Link>
         <nav className="links">
           {LINKS.map(([href, label]) => (
             <Link key={href} href={href} className={path === href ? "on" : ""}>{label}</Link>

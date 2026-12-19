@@ -26,6 +26,6 @@ export async function GET() {
     } catch {
       out.demo = { error: "demo ağına ulaşılamıyor" };
     }
-  } else out.demo = { error: "demo ağı ayarlanmadı" };
+  } else out.demo = { error: "Bu yayında demo ağı bağlı değil. Canlı Valva defteri ve turlar yerel demoda görünür (npm run demo); 50+50 tur kaydı Toplu Tur sayfasında." };
   return json(out);
 }
