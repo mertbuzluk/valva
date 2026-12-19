@@ -32,8 +32,8 @@ contract ValvaCashForkTest is ValvaBase {
 
     /// C1: with the pool 100% utilised (normal withdraw impossible), Ayşe still gets USDC in one tx.
     function test_C1_cashExitAtFullUtilisation() public {
-        _squeeze();
         address ayse = _ayse("ayse", 1000e6);
+        _squeeze(); // after Ayşe's supply, so her own deposit is lent out too
         vm.prank(ayse);
         vm.expectRevert();
         pool.withdraw(M.USDC, 1000e6, ayse);

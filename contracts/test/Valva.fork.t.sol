@@ -902,6 +902,7 @@ contract ValvaForkTest is ValvaBase {
         assertEq(valva.credits(ayse) + valva.credits(burak) + valva.credits(treasury), 0, "no penalty");
         vm.clearMockedCalls();
         _settle();
-        assertLe(debtUsdc.balanceOf(burak), DEBT_DUST, "rest filled");
+        // Interest accrued between the two rounds adds a few wei above the 700 left on the bid.
+        assertLe(debtUsdc.balanceOf(burak), 10, "rest filled");
     }
 }
