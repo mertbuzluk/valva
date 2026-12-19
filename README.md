@@ -192,21 +192,32 @@ I1 tur sonunda kontratta para kalmaz (ücret hariç) · I2 kimse kendi sınırı
 2. **Takas ekranı:** demo cüzdanla Ayşe veya Burak olarak teklif ver, "Turu çalıştır"a bas, takası gör.
 3. **TOPLU TUR:** 50 + 50 kişilik turun tekrarı. **ASİSTAN:** pozisyonunu sade Türkçeyle anlatır.
 
-**Kendi bilgisayarında** (gerekenler: [Foundry](https://getfoundry.sh), Node.js 20+, git; **hiçbir gizli anahtar gerekmez**):
+**Kendi bilgisayarında.** Gerekenler: [Foundry](https://getfoundry.sh), Node.js 20+ ve git. **Hiçbir gizli anahtar gerekmez**: herkese açık Monad RPC'si ve anvil'in açık test cüzdanları yeterli. Windows'ta komutları **Git Bash** veya **WSL** içinde çalıştırın (`make` ve `bash` gerekir).
+
+**A) 1–2 dakikalık kontrol: tek bir gerçek takas**
 
 ```bash
-git clone --recurse-submodules https://github.com/mertbuzluk/valva && cd valva
-cp .env.example .env
-make demo          # Monad ana ağ kopyasını açar, Valva'yı kurar, siteyi başlatır
+git clone --recurse-submodules https://github.com/mertbuzluk/valva && cd valva/contracts
+forge test --fork-url https://rpc.monad.xyz --match-test test_T1_singleSwap -vv
 ```
 
-Site: <http://localhost:3000/radar>
+Bu test gerçek Monad Aave havuzunun o anki kopyasında Ayşe ile Burak'ı eşleştirir ve takası yapar. `[PASS]` görmeniz yeterli.
 
-**Sadece testler:**
+**B) Tüm testler (~15–20 dakika, herkese açık RPC hızına bağlı)**
 
 ```bash
 cd contracts && forge test --fork-url https://rpc.monad.xyz -vv
 ```
+
+**C) Siteyi yerelde açmak (ilk kurulum birkaç dakika)**
+
+```bash
+git clone --recurse-submodules https://github.com/mertbuzluk/valva && cd valva
+cp .env.example .env
+make demo
+```
+
+`make demo` sırasıyla şunları yapar: bağımlılıkları kurar → kontratı derler → Monad ana ağının yerel kopyasını açar → Valva'yı kopyaya kurar → demo Ayşe/Burak pozisyonlarını hazırlar → siteyi başlatır. Ardından <http://localhost:3000/radar> adresini açın.
 
 Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `npm run find-borrowers`, `npm run tenderly-setup`.
 
