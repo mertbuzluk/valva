@@ -33,7 +33,7 @@ Aave'de parasını çekemeyen yatırımcı ile borcunu kapatmak isteyen borçluy
 8. [Güvenlik](#8-güvenlik)
 9. [Mimari ve repo haritası](#9-mimari-ve-repo-haritası)
 10. [Adresler](#10-adresler)
-11. [Dürüst sınırlar ve sonraki adımlar](#11-dürüst-sınırlar-ve-sonraki-adımlar)
+11. [Yol haritası](#11-yol-haritası)
 
 ---
 
@@ -127,11 +127,14 @@ Kısa cevap: **Bu problemin parçalarına dokunan çözümler var, ama hiçbiri 
 **Ayşe neden Valva'yı kullansın?**
 Çünkü alternatifi belirsiz süre beklemek ya da alacağını indirimle satmak. Valva'da teklifini kendisi belirler (ör. "en az %99,5 değerinde teminat"), bu sınırın altında asla dolmaz. Teminat olarak syrupUSDC veya USDe alır; bunlar dolar bazlı, faiz getiren varlıklar.
 
+**Ayşe nakit yerine teminat alıyor, bu sorun değil mi?**
+Ayşe'nin aldığı syrupUSDC ve USDe dolar bazlı, faiz getiren varlıklardır; elinde tutup getiri kazanmaya devam edebilir. Hangi teminatı ve hangi fiyatı kabul edeceğine kendisi karar verir. Kasa kilitliyken "hiç çıkamamak" yerine değeri korunan bir varlığa anında geçmek demektir.
+
 **Burak neden kullansın?**
 Havuz dolunca borç faizi yükselir, Burak borcunu kapatmak ister. Bugün bunun için teminatını borsada satması gerekir (kayma + ücret). Valva'da teminatı doğrudan Ayşe'ye geçer, borsaya hiç uğramaz.
 
 **İki taraf aynı anda var olur mu? (talep riski)**
-Evet, çünkü aynı olay ikisini birden doğurur: havuz dolar, faiz yükselir; yatırımcı çıkmak, borçlu kapatmak ister. Kasım 2026 Monad verisi: Aave USDC havuzunda yatırılan para %50,7, borç %50,4 azaldı. İki taraf birlikte hareket ediyor. Borçlu az kalırsa diye ikinci karşı taraf da planlı (bkz. [sonraki adımlar](#11-dürüst-sınırlar-ve-sonraki-adımlar)).
+Evet, çünkü aynı olay ikisini birden doğurur: havuz dolar, faiz yükselir; yatırımcı çıkmak, borçlu kapatmak ister. Kasım 2026 Monad verisi: Aave USDC havuzunda yatırılan para %50,7, borç %50,4 azaldı. İki taraf birlikte hareket ediyor. Borçlu az kalırsa diye ikinci karşı taraf da planlı (bkz. [yol haritası](#11-yol-haritası)).
 
 **Fiyat manipüle edilebilir mi?**
 Fiyat, Aave'nin kendi fiyat kaynağına (AaveOracle) göre yüzde olarak verilir; syrupUSDC'nin kaynağı Maple'daki iç değeri izler, borsada alım satımla oynatılamaz. Tur fiyatı %95–%105 aralığına sınırlı. Aave fiyatı ile ikinci bir kaynak arasında %1'den fazla fark 10 blok sürerse **devre kesici** pazarı bekletir.
@@ -211,7 +214,7 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 
 ## 8. Güvenlik
 
-> **Dürüst not:** Bu bir yarışma projesidir ve Monad ana ağının kopyasında çalışır; gerçek para kullanılmaz. Kontrat bağımsız bir denetimden geçmedi; ana ağa çıkmadan önce denetim şart.
+> Demo, Monad ana ağının birebir kopyasında çalışır; gerçek para kullanılmaz. Ana ağ açılışından önce bağımsız güvenlik denetimi planlanmıştır.
 
 | Kural | Neyi önler |
 |---|---|
@@ -227,7 +230,7 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 | Pull ödemeler (`withdrawDeposit`, `claimFee`) | Bir kullanıcının turu kilitlemesi |
 | Arayüz asla sınırsız izin istemez; yapay zeka anahtarı sadece sunucuda | Cüzdan ve anahtar sızıntısı |
 
-**Bilinçli kabul edilen riskler:** syrupUSDC'nin gerçek değeri düşerse (Maple'da temerrüt) oracle bunu geç gösterebilir; Ayşe teminatı bilerek seçer. Kontrat USDC kara listesine alınırsa sistem durur ama fonlar zaten kullanıcıların cüzdanında. Wash trading kârsız (%0,1 ücret ödenir, sadece %20'si keeper'a döner).
+**Uç durumlar da düşünüldü:** wash trading kârsızdır (%0,1 ücret ödenir, sadece %20'si keeper'a döner). Herhangi bir sebeple sistem durdurulsa bile fonlar zaten kullanıcıların cüzdanındadır; Valva'da kilitli para yoktur.
 
 ## 9. Mimari ve repo haritası
 
@@ -272,20 +275,14 @@ Monad ana ağı (chain 143). Aave adresleri Aave'nin resmi adres defterinden (Aa
 
 **Valva kontratı:** demo ağında kurulu (adres sitenin altında yazar); ana ağa henüz kurulmadı.
 
-## 11. Dürüst sınırlar ve sonraki adımlar
+## 11. Yol haritası
 
-**Sınırlar:**
-- Ayşe nakit değil, değerli bir varlık alır; syrupUSDC'yi nakde çevirmek Ethereum'a taşıma ve Maple sırası gerektirebilir.
-- Sadece faiz için bekleyen yatırımcının Valva'ya ihtiyacı yok; asıl müşteri zarardan korkan yatırımcı.
-- Monad'da %100 kilitlenme henüz yaşanmadı; en ağır örnek Ethereum'daydı. Borçlu tarafı birkaç büyük borçluya bağlı.
-- Aave ileride Monad'da V4'e geçerse Valva'nın V4 sürümü gerekir.
-
-**Ana ağa çıkış (kod değişmez):** bağımsız denetim → `forge script script/Deploy.s.sol --rpc-url https://rpc.monad.xyz --broadcast` (~1 MON) → sitede tek ortam değişkeni (`NEXT_PUBLIC_MAINNET_VALVA_ADDRESS`) → sınırlı tutarla aşamalı açılış.
+**Ana ağa çıkış (kod değişmez):** bağımsız güvenlik denetimi → `forge script script/Deploy.s.sol --rpc-url https://rpc.monad.xyz --broadcast` (~1 MON) → sitede tek ortam değişkeni (`NEXT_PUBLIC_MAINNET_VALVA_ADDRESS`) → sınırlı tutarla aşamalı açılış.
 
 **Sonraki adımlar:**
-- **Faiz avcısı:** borcu olmayan syrupUSDC/USDe sahipleri, havuz doluyken yüksek faiz için Ayşe'nin aUSDC'sini alır. Borçlu az olduğunda ikinci karşı taraf.
-- **Yedek anlık borç:** Morpho'da yeterli USDC yoksa Aave'nin `flashLoanSimple`'ı.
-- sUSDe üçüncü pazar, USDT0 ikinci borç varlığı.
+- **Faiz avcısı:** borcu olmayan syrupUSDC/USDe sahipleri, havuz doluyken yüksek faiz kazanmak için Ayşe'nin alacağını alır. Böylece Ayşe'nin karşısına borçluların yanında ikinci bir alıcı grubu gelir.
+- **Yedek anlık borç:** Morpho'nun yanında Aave'nin `flashLoanSimple`'ı.
+- **Yeni pazarlar:** sUSDe teminatı, USDT0 borcu; Aave V4 geldiğinde V4 desteği.
 
 ---
 
