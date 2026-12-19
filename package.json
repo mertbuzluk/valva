@@ -5,6 +5,7 @@
   "workspaces": ["web"],
   "type": "module",
   "scripts": {
+    "demo": "node scripts/demo.mjs",
     "find-borrowers": "tsx scripts/find-borrowers.ts",
     "setup-positions": "tsx scripts/setup-positions.ts",
     "keeper": "tsx scripts/keeper.ts",

@@ -20,3 +20,8 @@ next-env.d.ts
 # misc
 .DS_Store
 *.log
+
+# Next 16 dev server writes this on every start
+web/AGENTS.md
+# local demo deployment (make demo)
+deployments/local.json

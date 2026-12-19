@@ -81,7 +81,7 @@ export function templateAnswer(f: Facts): string {
     );
     if (f.estimate)
       lines.push(
-        `Valva'da şu anki tahmini fiyat ${fmtNum(f.estimate.priceBps / 100)} ile ${fmtNum(f.estimate.amountUsdc)} USDC karşılığında ücret düştükten sonra yaklaşık ${fmtNum(f.estimate.receiveAmount)} ${f.estimate.receiveAsset} alırsın. syrupUSDC'yi nakde çevirmek Ethereum'a taşıma ve Maple sırası gerektirebilir.`,
+        `Valva'da şu anki tahmini fiyat %${fmtNum(f.estimate.priceBps / 100)}. Bu fiyatla ${fmtNum(f.estimate.amountUsdc)} USDC alacağın karşılığında ücret düştükten sonra yaklaşık ${fmtNum(f.estimate.receiveAmount)} ${f.estimate.receiveAsset} alırsın. syrupUSDC'yi nakde çevirmek Ethereum'a taşıma ve Maple sırası gerektirebilir.`,
       );
   } else if (f.user && f.user.debtUsdc > 0) {
     lines.push(
@@ -89,7 +89,7 @@ export function templateAnswer(f: Facts): string {
     );
     if (f.estimate)
       lines.push(
-        `Valva ile borcunu nakit bulmadan kapatabilirsin: tahmini fiyat ${fmtNum(f.estimate.priceBps / 100)} ile yaklaşık ${fmtNum(f.estimate.receiveAmount)} ${f.estimate.receiveAsset} teminat verirsin, borsada satış yapılmaz.`,
+        `Valva ile borcunu nakit bulmadan kapatabilirsin: tahmini %${fmtNum(f.estimate.priceBps / 100)} fiyatla yaklaşık ${fmtNum(f.estimate.receiveAmount)} ${f.estimate.receiveAsset} teminat verirsin, borsada satış yapılmaz.`,
       );
   } else if (f.user) {
     lines.push("Bu adresin Aave USDC havuzunda alacağı ya da borcu görünmüyor.");
