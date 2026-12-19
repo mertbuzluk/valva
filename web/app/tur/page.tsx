@@ -105,10 +105,10 @@ export default function Tur() {
           Monad ana ağının kopyasında ({rep.network}, blok {rep.forkBlock}); 💳 işaretli Burak’lar ana ağdaki gerçek borçluların pozisyonları. Toplam hacim {fmtNum(rep.volume, 0)} USDC.
         </p>
         <table>
-          <thead><tr><th>Adım</th><th>İşlem</th><th>Gaz</th></tr></thead>
+          <thead><tr><th>Adım</th><th>İşlem</th></tr></thead>
           <tbody>
             {rep.txs.map((t) => (
-              <tr key={t.hash}><td>{t.kind}</td><td>{demoTxUrl(t.hash) ? <a href={demoTxUrl(t.hash)} target="_blank">{short(t.hash)} ↗</a> : <span className="mono">{short(t.hash)}</span>}</td><td>{Number(t.gasUsed).toLocaleString("tr-TR")}</td></tr>
+              <tr key={t.hash}><td>{t.kind}</td><td>{demoTxUrl(t.hash) ? <a href={demoTxUrl(t.hash)} target="_blank">{short(t.hash)} ↗</a> : <span className="mono">{short(t.hash)}</span>}</td></tr>
             ))}
           </tbody>
         </table>

@@ -25,7 +25,6 @@ export function RecordedRound() {
   }, []);
   if (!rep) return null;
   const slashed = rep.events.filter((e) => e.event === "OrderInvalidated").length;
-  const gas = rep.txs.reduce((s, t) => s + Number(t.gasUsed), 0);
   return (
     <div className="card" style={{ marginBottom: 18 }}>
       <h3>Kaydedilmiş gerçek tur</h3>
@@ -39,7 +38,7 @@ export function RecordedRound() {
         <div className="stat"><div className="k">Kasadan çekilen nakit</div><div className="v">{fmtNum(Math.max(0, rep.pool.before.cash - rep.pool.after.cash))} $</div></div>
       </div>
       <p className="muted" style={{ fontSize: 13, margin: "14px 0 0" }}>
-        {rep.txs.length} işlem, toplam {fmtNum(gas / 1e6)}M gaz, {slashed} ceza. <Link href="/tur">Turu adım adım izle →</Link>
+        {rep.txs.length} işlem, {slashed} ceza. <Link href="/tur">Turu adım adım izle →</Link>
       </p>
     </div>
   );
