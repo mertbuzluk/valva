@@ -211,6 +211,8 @@ I1 tur sonunda kontratta para kalmaz (ücret hariç) · I2 kimse kendi sınırı
 **Tarayıcıdan (en kolay):** **<https://valva.vercel.app>**
 1. **RADAR:** Monad Aave USDC havuzunun gerçek durumu, canlı.
 2. **Takas ekranı:** Ayşe veya Burak olarak teklif ver, turu gör. Yayındaki sitede bu ekran **önizleme modundadır**: Valva'nın tek fiyat kuralı tarayıcıda örnek bir defterle hesaplanır, zincire işlem gitmez ([`ExchangePreview.tsx`](web/components/ExchangePreview.tsx)). Gerçek takas, gerçek Aave ve Morpho ile aşağıdaki C) adımında tek komutla çalışır.
+
+   > **Neden önizleme?** Şartnamedeki plan, yayındaki sitenin takasları Tenderly Virtual TestNet üzerinde (Monad ana ağının bulut kopyası) gerçekten çalıştırmasıydı; bunun için kod hazır (`npm run tenderly-setup`, `TENDERLY_ADMIN_RPC`). 19 Aralık 2026'da Tenderly hesabı açtığımızda Virtual TestNet ve API anahtarlarının artık ücretsiz planda olmadığını, "Contact us for Console" ile ücretli plana taşındığını gördük. Etkinlik süresinde satış ekibinden dönüş beklemek yerine yayındaki sitede takas ekranını tarayıcıda çalışan, açıkça etiketli bir önizlemeye çevirdik. Sözleşme mantığı hiç değişmedi: aynı takas, aynı kod ve aynı testler yerelde ana ağ kopyasında (anvil) çalışıyor. Tenderly erişimi açıldığında tek ortam değişkeniyle etkileşimli moda geçilir.
 3. **TOPLU TUR:** 50 + 50 kişilik turun tekrarı. **ASİSTAN:** pozisyonunu sade Türkçeyle anlatır.
 
 **Kendi bilgisayarında.** Gerekenler: [Foundry](https://getfoundry.sh), Node.js 20+ ve git. **Hiçbir gizli anahtar gerekmez**: herkese açık Monad RPC'si ve anvil'in açık test cüzdanları yeterli.
