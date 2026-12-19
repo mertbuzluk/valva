@@ -4,7 +4,7 @@
 
 Aave'de parasını çekemeyen yatırımcı ile borcunu kapatmak isteyen borçluyu **Monad'da tek işlemde** buluşturan, izin gerektirmeyen bir çıkış pazarı. Aave'de hiçbir değişiklik gerekmez, kimse kimseye para emanet etmez, kasadaki nakde dokunulmaz.
 
-`Monad ana ağı (chain 143)` · `Aave V3.7` · `Morpho Blue` · `Solidity / Foundry` · `Next.js` · **61 test gerçek Monad ana ağ kopyasında geçti**
+`Monad ana ağı (chain 143)` · `Aave V3.7` · `Morpho Blue` · `Solidity / Foundry` · `Next.js` · **55 test + 6 invariant gerçek Monad ana ağ kopyasında geçti**
 
 ---
 
@@ -15,7 +15,7 @@ Aave'de parasını çekemeyen yatırımcı ile borcunu kapatmak isteyen borçluy
 | **Sorun ne?** | Aave havuzundaki paranın neredeyse tamamı borçtayken kasa boşalır, yatırımcı parasını çekemez. Monad'da Aralık 2026'da USDC havuzunda **79,4M $** yatırılmış, çekilebilen **~7,6M $** (%90,4 dolu). |
 | **Kimin derdi?** | **Ayşe** (yatırımcı) çıkmak istiyor ama kasada nakit yok. **Burak** (borçlu) borcunu kapatmak istiyor ama elinde nakit yok, sadece teminatı var. |
 | **Valva ne yapıyor?** | İkisini eşleştiriyor: Burak'ın borcu Ayşe'nin alacağıyla kapanıyor, Ayşe karşılığında Burak'ın teminatını alıyor. Tek işlem, ya hep ya hiç. |
-| **Kim ne kazanıyor?** | Ayşe zararına satmadan, sıra beklemeden çıkıyor. Burak teminatını borsada zararına satmadan borcunu kapatıyor. Havuz boşalmıyor. |
+| **Kim ne kazanıyor?** | Ayşe kendi belirlediği fiyatın altına inmeden, sıra beklemeden çıkıyor. Burak teminatını borsada zararına satmadan borcunu kapatıyor. Havuz boşalmıyor. |
 | **Neden yeni?** | Bugün piyasada **dolar varlıkları için, aracı kasa olmadan, mevcut Aave pozisyonlarını doğrudan eşleştiren** bir pazar yok. Ayrıntı: [Bu daha önce yapılmadı mı?](#4-bu-daha-önce-yapılmadı-mı) |
 | **Çalışıyor mu?** | Evet. Gerçek Aave ve gerçek Morpho üzerinde, sahte kontrat olmadan: **49/49 eşleştirme testi, 6/6 nakit kapısı testi, 6/6 invariant**, fuzz testleri. Slither uyarıları tek tek incelendi, gerçek açık yok. |
 
@@ -43,7 +43,7 @@ Aave kimsenin yönetmediği otomatik bir borç havuzudur. Yatırımcılar para y
 
 | Gerçek veri | Rakam |
 |---|---|
-| Monad Aave USDC havuzu, Aralık 2026 | 79,4M $ yatırılmış, ~7,6M $ çekilebilir (**%90,4 dolu**) |
+| Monad Aave USDC havuzu, Aralık 2026 | 79,4M $ yatırılmış, ~7,6M $ çekilebilir (**%90,4 dolu**). Zincirden okunan değer: [`docs/preflight.md`](docs/preflight.md); canlısı sitedeki RADAR'da |
 | Nisan 2026, Ethereum (Kelp DAO saldırısı sonrası) | Hemen çıkmak isteyenler alacaklarını **~%23 zararına** sattı |
 
 Kasa dolunca yatırımcının bugün elindeki seçenekler:
@@ -70,8 +70,8 @@ Katılımcılar Valva'ya para yatırmaz. Sadece teklif kadar izin (approve) veri
 |  | Valva olmadan | Valva ile |
 |---|---|---|
 | Ne oluyor? | Burak teminatını zararına satıp öder, Ayşe sırada bekler | Alacak ile borç tek işlemde birbirinden düşülür |
-| Havuzun son hali (yatırılan / borç / nakit) | 99 / 89 / 10 | 99 / 89 / 10 |
-| Maliyet | Satış kaybı, belirsiz bekleme | Kayıp yok, bekleme yok, %0,1 ücret |
+| Havuzun son hali (yatırılan / borç / nakit) | Burak öder, Ayşe çeker: 99 / 89 / 10 | 99 / 89 / 10 |
+| Maliyet | Satış kaybı (Nisan 2026 krizinde ~%23), belirsiz bekleme | Ayşe'nin kendi koyduğu sınır (ör. %99,5) + %0,1 ücret; en kötü ihtimal %95, bekleme yok |
 
 Valva havuzu boşaltmaz; çıkışı **ucuzlatır ve hızlandırır**.
 
@@ -101,13 +101,13 @@ Sıra bilinçli olarak sabittir: borç kapanmadan teminat alınamaz (Aave'nin ke
 
 ### Hemen nakit lazımsa: nakit kapısı (ValvaCash)
 
-Valva'nın ana yolu Ayşe'yi **zararsız** çıkarır: alacağı karşılığında dolar bazlı bir varlık (syrupUSDC / USDe) alır. Ama bazı yatırımcıların bugün **USDC** ihtiyacı vardır. Onlar için yanında ikinci bir kapı var:
+Valva'nın ana yolu Ayşe'yi **kendi belirlediği fiyattan** çıkarır: alacağı karşılığında dolar bazlı bir varlık (syrupUSDC / USDe) alır. Ama bazı yatırımcıların bugün **USDC** ihtiyacı vardır. Onlar için yanında ikinci bir kapı var:
 
-1. Elinde USDC olan herkes kalıcı bir alış teklifi koyar: "Aave alacağını (aUSDC) %99,2'den alırım."
-2. Ayşe en iyi teklife **anında** satar. Tek işlemde aUSDC alıcıya, USDC Ayşe'ye geçer (%0,1 ücret).
+1. Elinde USDC olan herkes kalıcı bir alış teklifi koyar: "Aave alacağını (aUSDC) %99,2'den alırım." Fiyat %90–%100 arasında olmak zorunda; alıcı teklifini değiştiremez, sadece iptal eder.
+2. Arayüz Ayşe'ye o an parası ve izni yeten en iyi teklifi gösterir, Ayşe ona **anında** satar. Tek işlemde aUSDC alıcıya, USDC Ayşe'ye geçer (%0,1 ücret).
 3. Alıcı neden alır? Kriz anında havuzun faizi çok yüksektir ve alıcı bu faizi kazanır. Kasa dolunca da alacağını **tam değerinden** çeker. %0,8'lik indirim de onun kârıdır.
 
-Burada da para emanet tutulmaz. İki taraf sadece izin verir, kontratta hiçbir şey kalmaz. Fiyat kaynağı gerekmez, çünkü aUSDC Aave içinde 1:1 USDC'dir. Ayşe kendi en düşük fiyatını yazar; alıcı teklifini onun altına çekerse satış hiç gerçekleşmez. Kontrat: [`contracts/src/ValvaCash.sol`](contracts/src/ValvaCash.sol).
+Burada da para emanet tutulmaz. İki taraf sadece izin verir, kontratta hiçbir şey kalmaz. Fiyat kaynağı gerekmez, çünkü aUSDC Aave içinde 1:1 USDC'dir. Ayşe satarken kendi en düşük fiyatını da yazar; teklif o arada iptal edilip başka bir teklif gelse bile bu fiyatın altında satış hiç gerçekleşmez. Alıcının parası veya izni yetmezse işlem tamamen geri döner (C3 testi). Alıcılar kriz faizini kazanmak isteyen USDC sahipleri, piyasa yapıcılar ve açılışta hazine olabilir. Kontrat: [`contracts/src/ValvaCash.sol`](contracts/src/ValvaCash.sol).
 
 | Ayşe'nin ihtiyacı | Kapı | Ne alır |
 |---|---|---|
@@ -157,13 +157,13 @@ Krizde "herkes" çıkmak istemez; **yatırımcılar** çıkmak ister, **borçlul
 4. **Borçlu yetmezse ikinci alıcı gelir.** Yol haritasındaki *faiz avcısı*: borcu olmayan syrupUSDC/USDe sahipleri, kriz anındaki yüksek faiz için Ayşe'nin alacağını alır (bkz. [yol haritası](#11-yol-haritası)).
 
 **Fiyat manipüle edilebilir mi?**
-Fiyat, Aave'nin kendi fiyat kaynağına (AaveOracle) göre yüzde olarak verilir; syrupUSDC'nin kaynağı Maple'daki iç değeri izler, borsada alım satımla oynatılamaz. Tur fiyatı %95–%105 aralığına sınırlı. Aave fiyatı ile ikinci bir kaynak arasında %1'den fazla fark 10 blok sürerse **devre kesici** pazarı bekletir.
+Fiyat, Aave'nin kendi fiyat kaynağına (AaveOracle) göre yüzde olarak verilir; syrupUSDC'nin kaynağı Maple'daki iç değeri izler, borsada alım satımla oynatılamaz. Tur fiyatı %95–%105 aralığına sınırlı. Valva, Aave ile **aynı** fiyat kaynağını kullanır: bu kaynak yanlışsa Aave'nin kendi tasfiyeleri de yanlış olur, yani Valva yeni bir fiyat riski eklemez. Ek koruma olarak pazara kurulumda ikinci bir fiyat kaynağı bağlanabilir (`SYRUP_REF_FEED`, `USDE_REF_FEED`): iki kaynak arasında %1'den fazla fark 10 blok sürerse **devre kesici** pazarı bekletir. Fark ilk görüldüğü anda saat başlar; keeper bunu her döngüde `pokeBreaker` ile kaydeder. Demo kurulumunda ikinci kaynak bağlı değildir; devre kesici testte (T15) bir test kaynağıyla doğrulanır.
 
 **Valva paramı tutuyor mu? Kaçarsa?**
-Hayır. Teklif verirken para Valva'ya gitmez, cüzdanınızda kalır. Kontrat güncellenemez, yöneticinin parayı çekecek bir fonksiyonu yok. Tura girmemiş bir teklif her an iptal edilir; tura girmişse tur bitince iptal edilir, takası (`execute`) herkes çağırabildiği için gerekirse turu kullanıcı kendisi bitirir. Depozito iadesi her zaman açık (I5 invariantı).
+Hayır. Teklif verirken para Valva'ya gitmez, cüzdanınızda kalır. Kontrat güncellenemez, yöneticinin parayı çekecek bir fonksiyonu yok. Yöneticinin (ana ağda çoklu imzalı cüzdan) sadece üç yetkisi var: pazar eklemek, **yeni** teklifleri durdurmak ve depozito tutarını ayarlamak. İptal, depozito iadesi ve takas bu yetkilerle durdurulamaz. Nakit kapısının (ValvaCash) hiç yöneticisi yok. Tura girmemiş bir teklif her an iptal edilir; tura girmişse tur bitince iptal edilir, takası (`execute`) herkes çağırabildiği için gerekirse turu kullanıcı kendisi bitirir. Depozito iadesi her zaman açık (I5 invariantı).
 
 **Biri sahte teklif verip turu bozarsa?**
-Fiyat hesaplanmadan önce her teklif kontrol edilir (izin, bakiye, borç, süre, teklif yaşı). Geçersiz teklif fiyatı kaydıramaz, depozitosu **zarar gören karşı tarafa** verilir. Takas sırasında bir çift bozulursa sadece o çift geri alınır, diğerleri devam eder.
+Fiyat hesaplanmadan önce her teklif kontrol edilir (izin, bakiye, borç, süre, teklif yaşı). Geçersiz teklif fiyatı kaydıramaz, depozitosu **karşı taraftaki en iyi fiyatlı geçerli teklife** (yoksa hazineye) verilir. Takas sırasında bir çift bozulursa sadece o çift geri alınır, diğerleri devam eder.
 
 **Bot öne geçip kâr edebilir mi (front-running)?**
 Hayır. Turdaki herkes aynı fiyatı alır; sıranın önemi yok. Teklifin tura girmesi için minimum bekleme süresi var. 20 çifte kadar turlarda fiyat bulma ve takas aynı işlemde, arada pencere yok.
@@ -178,10 +178,10 @@ Alacak, borç ve teminat zaten zincirde, Aave'nin içinde. "Ya hepsi ya hiçbiri
 Takas edilen teminatın **binde 1'i** (%0,1); Ayşe'nin kendi belirlediği alt sınır bu ücret düşüldükten sonra korunur. Bunun %20'si turu çalıştıran keeper'a (turları herkes çalıştırabilir), %80'i hazineye. Token yok. Ayşe için %23 kayba, Burak için borsa kaymasına karşı çok küçük bir maliyet.
 
 **Ölçeklenir mi?**
-Pazar başına 50 alış + 50 satış teklifi + 50 kişilik bekleme listesi. Bir tur 20'şer çiftlik gruplarla yürür; 20 çift ~13,5M gaz (Monad blok sınırının altında). TOPLU TUR demosu 50 yatırımcı + 50 borçluyu tek turda eşleştiriyor; borçlular ana ağdaki **gerçek** Aave borçluları.
+Pazar başına 50 alış + 50 satış teklifi, her taraf için 50 kişilik bekleme listesi. 20 çifte kadar tur tek işlemde biter; daha büyük turlar `execute(roundId, n)` ile parça parça yürür (keeper 20'şer çift kullanır). 20 çift ~13,5M gaz, işlem başına gaz sınırının altında. TOPLU TUR demosu 50 yatırımcı + 50 borçluyu tek turda eşleştiriyor; borçlular kopyada mümkün olduğunda ana ağdaki **gerçek** Aave borçlularının adresleri, yetmezse sentetik hesaplar. Ana ağ açılışındaki 1.000 USDC teklif sınırı bilinçli olarak düşük bir başlangıçtır; kod değişmeden kurulum parametresiyle yükseltilir.
 
 **Gerçekten çalışıyor mu, yoksa sunum mu?**
-Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor: gerçek Aave Pool, gerçek aToken'lar, gerçek Morpho. Aave veya Morpho için tek bir sahte kontrat yok. Sadece üç uç durum testi (T43, T44, T46), gerçek ağda o an olmayan bir durumu kurmak için tek bir okuma değerini `vm.mockCall` ile değiştirir (teminat kasasında nakit yok, fiyat düştü, Morpho'da az USDC var). Sonuçlar ve ham çıktılar repoda: [`docs/test-results.md`](docs/test-results.md).
+Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor: gerçek Aave Pool, gerçek aToken'lar, gerçek Morpho. Aave veya Morpho için tek bir sahte kontrat yok. Sadece beş uç durum testi (T12, T17, T43, T44, T46), gerçek ağda o an olmayan bir durumu kurmak için tek bir çağrıyı `vm.mockCall` ile değiştirir (teminat transferi başarısız, Aave rezervi durdurulmuş, teminat kasasında nakit yok, fiyat düştü, Morpho'da az USDC var). Devre kesici testi (T15) ikinci fiyat kaynağı olarak bir test kaynağı kullanır. Sonuçlar ve ham çıktılar repoda: [`docs/test-results.md`](docs/test-results.md).
 
 ---
 
@@ -194,7 +194,7 @@ Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor:
 | Eşleştirme fork testleri (T1–T46 + ek) | **49 / 49 geçti** | [`forge-test-fork.txt`](docs/forge-test-fork.txt) |
 | Nakit kapısı fork testleri (C1–C6, C6 fuzz) | **6 / 6 geçti** | [`forge-test-cash.txt`](docs/forge-test-cash.txt) |
 | Invariant testleri (I1–I6) | **6 / 6 geçti** · 64 koşu, 2.048 çağrı, 0 revert | [`forge-test-invariant.txt`](docs/forge-test-invariant.txt) |
-| Fuzz: tur fiyatı kimsenin sınırını aşmaz | 256 koşu geçti | `testFuzz_T32` |
+| Fuzz (49'un içinde): tur fiyatı kimsenin sınırını aşmaz | 256 koşu geçti | `testFuzz_T32` |
 | Slither statik analiz | Her uyarı incelendi; yüksek seviye uyarılar bilinçli tasarım veya yanlış alarm, gerçek açık yok | [`docs/slither.md`](docs/slither.md) |
 | Ön doğrulama: gerçek Aave ile adım adım takas | Geçti | [`docs/preflight.md`](docs/preflight.md) |
 | Gaz: tek çift (fiyat + takas aynı işlemde) | 1.725.894 | [`gas-report.txt`](docs/gas-report.txt) |
@@ -243,7 +243,7 @@ Windows (PowerShell / cmd), macOS ve Linux'ta aynı komut çalışır; `make` ge
 
 Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `npm run find-borrowers`, `npm run tenderly-setup`.
 
-> Not: 19 Aralık 2026 itibarıyla Aave'nin syrupUSDC arz tavanı (75M) ana ağda dolu. Testler ve demo, yeni test borçlusu açabilmek için tavanı **sadece kopyada** Aave risk yöneticisinin yapacağı şekilde kaldırır (`_liftCaps`). Valva'nın mantığı buna bağlı değil; ana ağdaki gerçek borçlular zaten pozisyonlu.
+> Not: 19 Aralık 2026 itibarıyla Aave'nin syrupUSDC arz tavanı (75M) ana ağda dolu. Testler ve demo, yeni test borçlusu açabilmek için syrupUSDC, USDe ve USDC arz tavanlarını ve USDC borç tavanını **sadece kopyada** Aave risk yöneticisinin yapacağı şekilde kaldırır (`_liftCaps`). Valva'nın mantığı buna bağlı değil; ana ağdaki gerçek borçlular zaten pozisyonlu.
 
 ## 8. Güvenlik
 
@@ -255,11 +255,11 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 | `transferFrom` sadece defterdeki eşleşmiş teklifin sahibinden, sadece eşleşen miktar kadar | Fazla verilmiş iznin kötüye kullanılması |
 | Bakiye farkıyla doğrulama, kontratta para kalmaması | Gizli bakiye birikmesi, muhasebe hatası |
 | Geri çağrı sadece Morpho'dan ve tek kullanımlık özetle (TSTORE) | Sahte geri çağrıyla fon çekilmesi |
-| Tüm dış fonksiyonlarda `nonReentrant` | Yeniden giriş saldırısı |
+| Para hareket ettiren bütün dış fonksiyonlarda `nonReentrant`; geri çağrı sadece Morpho'dan, çift takası sadece kontratın kendisinden çağrılabilir | Yeniden giriş saldırısı |
 | Fiyattan önce ön kontrol, sahte teklife ceza | Turun sahte tekliflerle bozulması |
 | Her çift kendi `try/catch`'inde | Tek hatanın bütün turu düşürmesi |
-| Devre kesici + Aave rezerv kontrolü | Bozuk fiyatla ya da durdurulmuş Aave'de takas |
-| Kontrat güncellenemez, yönetici para çekemez, hazine `immutable` | Yönetici kaynaklı fon kaybı |
+| Devre kesici (ikinci fiyat kaynağı bağlıysa) + Aave rezerv kontrolü | Bozuk fiyatla ya da durdurulmuş Aave'de takas |
+| Kontrat güncellenemez, yönetici para çekemez, hazine `immutable`; yöneticinin yetkisi pazar ekleme, yeni teklifleri durdurma ve depozito ayarıyla sınırlı | Yönetici kaynaklı fon kaybı |
 | Pull ödemeler (`withdrawDeposit`, `claimFee`) | Bir kullanıcının turu kilitlemesi |
 | Anlık borç, Morpho'daki boş USDC kadar parçalarla alınır; her çift borcu aynı işlemde geri verdiği için aynı USDC çift çift yeniden kullanılır | Morpho'da az USDC varken takasın tamamen durması |
 | Ayşe her zaman teminatın **kendisini** alır; teminat kasasında nakit yoksa çift cezasız bekler | Ayşe'nin bir kilitli kasadan çıkıp başka bir kilitli kasaya girmesi |
@@ -289,7 +289,10 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 |---|---|---|
 | En küçük teklif | 100 USDC | 10 USDC |
 | En büyük teklif | sınırsız | 1.000 USDC |
-| Teklif bekleme süresi | 1 blok | 20 blok (~6 sn) |
+| Teklif bekleme süresi | 1 blok | 20 blok (birkaç saniye) |
+| Depozito | teklif başına 1 MON (+ her 10.000 USDC için 1 MON) | aynı |
+| İkinci fiyat kaynağı (devre kesici) | yok | Aave'nin kaynağından bağımsız bir fiyat kaynağı |
+| Yönetici ve hazine | kuran cüzdan | çoklu imzalı cüzdan |
 
 Bunlar kurulum parametresi; kod değişmez.
 
@@ -316,7 +319,7 @@ Monad ana ağı (chain 143). Aave adresleri Aave'nin resmi adres defterinden (Aa
 
 ## 11. Yol haritası
 
-**Ana ağa çıkış (kod değişmez):** bağımsız güvenlik denetimi → `forge script script/Deploy.s.sol --rpc-url https://rpc.monad.xyz --broadcast` (~1 MON) → sitede tek ortam değişkeni (`NEXT_PUBLIC_MAINNET_VALVA_ADDRESS`) → sınırlı tutarla aşamalı açılış.
+**Ana ağa çıkış (kod değişmez):** bağımsız güvenlik denetimi → `MIN_ORDER=10000000 MAX_ORDER=1000000000 MIN_ORDER_AGE=20 OWNER=<multisig> TREASURY=<multisig> SYRUP_REF_FEED=<kaynak> forge script script/Deploy.s.sol --rpc-url https://rpc.monad.xyz --broadcast --private-key <anahtar>` (~1 MON) → sitede tek ortam değişkeni (`NEXT_PUBLIC_MAINNET_VALVA_ADDRESS`) → sınırlı tutarla aşamalı açılış.
 
 **Sonraki adımlar:**
 - **Faiz avcısı:** borcu olmayan syrupUSDC/USDe sahipleri, havuz doluyken yüksek faiz kazanmak için Ayşe'nin alacağını alır. Böylece Ayşe'nin karşısına borçluların yanında ikinci bir alıcı grubu gelir.
