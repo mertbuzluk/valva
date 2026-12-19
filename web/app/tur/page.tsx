@@ -102,7 +102,7 @@ export default function Tur() {
           {fmtNum(rep.pool.before.borrowed, 0)} → {fmtNum(rep.pool.after.borrowed, 0)}, nakit {fmtNum(rep.pool.before.cash, 0)} → {fmtNum(rep.pool.after.cash, 0)} USDC.
         </p>
         <p className="muted" style={{ fontSize: 13 }}>
-          Monad ana ağının kopyasında ({rep.network}, blok {rep.forkBlock}); 💳 işaretli Burak’lar ana ağdaki gerçek borçluların pozisyonları. Toplam hacim {fmtNum(rep.volume, 0)} USDC.
+          Monad ana ağının kopyasında ({rep.network}, blok {rep.forkBlock}); {rep.people.some((p) => p.real) ? "💳 işaretli Burak’lar ana ağdaki gerçek borçluların pozisyonları. " : "Borçlular kopyada açılmış test pozisyonları. "}Toplam hacim {fmtNum(rep.volume, 0)} USDC.
         </p>
         <table>
           <thead><tr><th>Adım</th><th>İşlem</th></tr></thead>
