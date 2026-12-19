@@ -1,0 +1,16 @@
+﻿No files changed, compilation skipped
+
+Ran 6 tests for test/ValvaCash.fork.t.sol:ValvaCashForkTest
+[PASS] testFuzz_C6_payout(uint256,uint16) (runs: 256, μ: 53512, ~: 53539)
+Logs:
+  Bound result 1
+  Bound result 9750
+
+[PASS] test_C1_cashExitAtFullUtilisation() (gas: 4606610)
+[PASS] test_C2_minPriceProtects() (gas: 1668556)
+[PASS] test_C3_revokedBuyerIsSkipped() (gas: 3043204)
+[PASS] test_C4_bidLifecycle() (gas: 2376036)
+[PASS] test_C5_bidBounds() (gas: 124806)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 115.86s (209.23s CPU time)
+
+Ran 1 test suite in 115.87s (115.86s CPU time): 6 tests passed, 0 failed, 0 skipped (6 total tests)
