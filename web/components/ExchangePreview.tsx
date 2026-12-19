@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { fmtNum } from "@/lib/format";
+import { RecordedRound } from "./RecordedRound";
 
 /**
  * Preview mode for the hosted site when no demo chain (Tenderly / anvil) is connected.
@@ -74,6 +75,8 @@ export function ExchangePreview() {
   const cashFee = Math.ceil(cashGross * 10) / 10_000;
 
   return (
+    <>
+    <RecordedRound />
     <div className="grid g2">
       <div className="card howto">
         <h2>Nasıl denenir</h2>
@@ -138,5 +141,6 @@ export function ExchangePreview() {
         )}
       </div>
     </div>
+    </>
   );
 }

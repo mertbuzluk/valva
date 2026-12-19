@@ -5,7 +5,7 @@
  *
  *   npm run toplu-tur -- --n 50
  */
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { decodeEventLog, encodeFunctionData, parseUnits, type Hex } from "viem";
 import { erc20Abi, valvaAbi } from "../web/lib/abis.ts";
@@ -149,6 +149,7 @@ async function main() {
     events,
   };
   const file = resolve(root, "web/public/tur-replay.json");
+  mkdirSync(resolve(root, "web/public"), { recursive: true });
   writeFileSync(file, JSON.stringify(out, null, 2));
   const matched = new Set(executed.flatMap((e) => [e.args.askId, e.args.bidId])).size;
   console.log(`\n${matched} kişi eşleşti · Tur fiyatı: ${(out.priceBps / 100).toFixed(2)} · Süre: ${seconds.toFixed(1)} sn · Kasadan çekilen nakit: ${(poolBefore.cash - poolAfter.cash).toFixed(2)} $`);
