@@ -4,7 +4,7 @@ import { createPublicClient, http, type Hex } from "viem";
 import { askGross, toCollateral } from "@/lib/aave";
 import { MARKETS, MONAD, explorerAddress } from "@/lib/addresses";
 import { fmtBps, fmtNum, short } from "@/lib/format";
-import { demoChain, demoClients, getConfig, injectedWallet, postOrder, type RuntimeConfig, type Step } from "@/lib/wallet";
+import { bestCashOffer, demoChain, demoClients, getConfig, injectedWallet, postOrder, sellForCash, type CashOffer, type RuntimeConfig, type Step } from "@/lib/wallet";
 import { useNetwork } from "./NetworkContext";
 
 type Role = "ayse" | "burak";
@@ -26,6 +26,7 @@ export function Exchange() {
   const [busy, setBusy] = useState(false);
   const [round, setRound] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cashOffer, setCashOffer] = useState<CashOffer | null>(null);
 
   useEffect(() => {
     getConfig().then(setCfg).catch(() => {});
@@ -53,6 +54,22 @@ export function Exchange() {
     },
     [network],
   );
+
+  // Cash door (ValvaCash): the best live USDC bid for Ayşe's amount, refreshed when it changes.
+  useEffect(() => {
+    if (role !== "ayse" || network !== "demo" || !cfg?.cash || !amount) {
+      setCashOffer(null);
+      return;
+    }
+    let live = true;
+    demoClients()
+      .then(({ pub }) => bestCashOffer(pub, cfg.cash!, BigInt(Math.round(amount * 1e6))))
+      .then((o) => live && setCashOffer(o))
+      .catch(() => live && setCashOffer(null));
+    return () => {
+      live = false;
+    };
+  }, [role, network, cfg, amount, pos]);
 
   const log = (s: Step) => setSteps((x) => [...x, s]);
   const txLink = (h?: Hex) => (h && cfg?.explorer ? `${cfg.explorer.replace(/\/$/, "")}/tx/${h}` : null);
@@ -106,6 +123,23 @@ export function Exchange() {
       } else ({ pub, wallet } = await demoClients());
       setBefore(pos);
       await postOrder({ pub: pub as any, wallet, valva: cfg.valva, side: role === "ayse" ? "ask" : "bid", marketKey: market, amountUsdc: amount, bps, onStep: log });
+    } catch (e) {
+      setError((e as Error).message.split("\n")[0]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sellCash() {
+    if (!cfg?.cash || !cashOffer || !address) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { pub, wallet } = await demoClients();
+      setBefore(pos);
+      log({ label: "Nakit kapısı: aUSDC alacağın, USDC ödeyen alıcıya tek işlemde geçiyor" });
+      await sellForCash({ pub, wallet, cash: cfg.cash, offer: cashOffer, amount: BigInt(Math.round(amount * 1e6)), onStep: log });
+      await loadPos(address, "demo");
     } catch (e) {
       setError((e as Error).message.split("\n")[0]);
     } finally {
@@ -270,6 +304,23 @@ export function Exchange() {
                 </>
               )}
             </div>
+            {role === "ayse" && network === "demo" && cfg?.cash && (
+              <div className="stat" style={{ marginTop: 12 }}>
+                <div className="k">Hemen nakit lazımsa: nakit kapısı</div>
+                {cashOffer ? (
+                  <>
+                    <div className="v">%{fmtNum(cashOffer.priceBps / 100)} fiyatla {fmtNum(Number(cashOffer.toSeller) / 1e6)} USDC</div>
+                    <p className="muted" style={{ fontSize: 13 }}>
+                      USDC’si olan bir alıcı {fmtNum(amount)} aUSDC alacağını şimdi satın alıyor; tur beklemezsin, ücret {fmtNum(Number(cashOffer.fee) / 1e6)} USDC.
+                      Alıcı, alacağı Aave’den kasa dolunca tam değerinden çeker. Teminat yerine nakit istersen bunu seç.
+                    </p>
+                    <button className="btn ayse" disabled={busy || !demoReady || !address} onClick={sellCash}>Hemen nakde çık</button>
+                  </>
+                ) : (
+                  <p className="muted" style={{ fontSize: 13 }}>Şu an bu tutarı alacak bir nakit alıcısı yok; teminatla çıkış teklifi verebilirsin.</p>
+                )}
+              </div>
+            )}
             {(unlocked || debtZero) && <p className="ok" style={{ fontSize: 18, fontWeight: 700 }}>{unlocked ? "Kilit açıldı 🔓" : "Borç sıfır ✅"}</p>}
           </>
         )}

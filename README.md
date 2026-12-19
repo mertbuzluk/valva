@@ -99,6 +99,21 @@ Sıra bilinçli olarak sabittir: borç kapanmadan teminat alınamaz (Aave'nin ke
 
 ---
 
+### Hemen nakit lazımsa: nakit kapısı (ValvaCash)
+
+Valva'nın ana yolu Ayşe'yi **zararsız** çıkarır: alacağı karşılığında dolar bazlı bir varlık (syrupUSDC / USDe) alır. Ama bazı yatırımcıların bugün **USDC** ihtiyacı vardır. Onlar için yanında ikinci bir kapı var:
+
+1. Elinde USDC olan herkes kalıcı bir alış teklifi koyar: "Aave alacağını (aUSDC) %99,2'den alırım."
+2. Ayşe en iyi teklife **anında** satar. Tek işlemde aUSDC alıcıya, USDC Ayşe'ye geçer (%0,1 ücret).
+3. Alıcı neden alır? Kriz anında havuzun faizi çok yüksektir ve alıcı bu faizi kazanır. Kasa dolunca da alacağını **tam değerinden** çeker. %0,8'lik indirim de onun kârıdır.
+
+Burada da para emanet tutulmaz. İki taraf sadece izin verir, kontratta hiçbir şey kalmaz. Fiyat kaynağı gerekmez, çünkü aUSDC Aave içinde 1:1 USDC'dir. Ayşe kendi en düşük fiyatını yazar; alıcı teklifini onun altına çekerse satış hiç gerçekleşmez. Kontrat: [`contracts/src/ValvaCash.sol`](contracts/src/ValvaCash.sol).
+
+| Ayşe'nin ihtiyacı | Kapı | Ne alır |
+|---|---|---|
+| Zarar etmeden riskli havuzdan çıkmak | Valva turu | syrupUSDC / USDe (değerini korur, faiz getirir) |
+| Bugün nakit | Nakit kapısı | USDC, alıcının fiyatından (ör. %99,2), anında |
+
 ## 4. Bu daha önce yapılmadı mı?
 
 Kısa cevap: **Bu problemin parçalarına dokunan çözümler var, ama hiçbiri Valva'nın yaptığını yapmıyor.** Valva yeni bir borç ürünü değil; mevcut Aave pozisyonları için bir **çıkış pazarı**.
@@ -128,7 +143,7 @@ Kısa cevap: **Bu problemin parçalarına dokunan çözümler var, ama hiçbiri 
 Çünkü alternatifi belirsiz süre beklemek ya da alacağını indirimle satmak. Valva'da teklifini kendisi belirler (ör. "en az %99,5 değerinde teminat"), bu sınırın altında asla dolmaz. Teminat olarak syrupUSDC veya USDe alır; bunlar dolar bazlı, faiz getiren varlıklar.
 
 **Ayşe nakit yerine teminat alıyor, bu sorun değil mi?**
-Ayşe'nin aldığı syrupUSDC ve USDe dolar bazlı, faiz getiren varlıklardır; elinde tutup getiri kazanmaya devam edebilir. Hangi teminatı ve hangi fiyatı kabul edeceğine kendisi karar verir. Kasa kilitliyken "hiç çıkamamak" yerine değeri korunan bir varlığa anında geçmek demektir. Ayşe'ye giden her zaman varlığın kendisidir, başka bir kasada kilitli bir makbuz değil: teminat kasasında o an nakit yoksa takas cezasız bekler.
+Ayşe'nin aldığı syrupUSDC ve USDe dolar bazlı, faiz getiren varlıklardır; elinde tutup getiri kazanmaya devam edebilir. Hangi teminatı ve hangi fiyatı kabul edeceğine kendisi karar verir. Kasa kilitliyken "hiç çıkamamak" yerine değeri korunan bir varlığa anında geçmek demektir. Ayşe'ye giden her zaman varlığın kendisidir, başka bir kasada kilitli bir makbuz değil: teminat kasasında o an nakit yoksa takas cezasız bekler. syrupUSDC'yi USDC'ye çevirmek Maple sırası gerektirebilir; **hemen USDC isteyen Ayşe için [nakit kapısı](#hemen-nakit-lazımsa-nakit-kapısı-valvacash) var**: USDC'si olan bir alıcı alacağını anında satın alır.
 
 **Burak neden kullansın?**
 Havuz dolunca borç faizi yükselir, Burak borcunu kapatmak ister. Bugün bunun için teminatını borsada satması gerekir (kayma + ücret). Valva'da teminatı doğrudan Ayşe'ye geçer, borsaya hiç uğramaz.
@@ -259,6 +274,7 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 | Katman | Ne yapar | Kod |
 |---|---|---|
 | **VALVA** | Eşleştirme kontratı: defter, ön kontrol, tek fiyat, anlık borçla takas | [`contracts/src/Valva.sol`](contracts/src/Valva.sol) |
+| **NAKİT KAPISI** | aUSDC'yi USDC alıcısına anında satma (ValvaCash) | [`contracts/src/ValvaCash.sol`](contracts/src/ValvaCash.sol) |
 | **RADAR** | Monad Aave USDC havuzunun gerçek durumu + Valva defteri ve turları | [`web/app/radar`](web/app/radar/page.tsx) |
 | **TOPLU TUR** | 50 yatırımcı + 50 gerçek Aave borçlusu tek turda | [`scripts/toplu-tur.ts`](scripts/toplu-tur.ts), [`web/app/tur`](web/app/tur/page.tsx) |
 | **ASİSTAN** | Pozisyonu zincirden okuyup sade Türkçeyle anlatır; rakamları kod hesaplar | [`web/app/api/asistan`](web/app/api/asistan/route.ts) |

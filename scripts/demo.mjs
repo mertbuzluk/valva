@@ -104,8 +104,11 @@ done();
 step(4, "Valva kopyaya kuruluyor");
 mkdirSync(resolve(root, "deployments"), { recursive: true });
 run("forge", ["script", "script/Deploy.s.sol", "--rpc-url", FORK_RPC, "--broadcast", "--private-key", ANVIL_PK, "-q"], { cwd: resolve(root, "contracts"), env: { DEPLOY_NAME: "local", MIN_ORDER_AGE: "1" } });
-const valva = JSON.parse(readFileSync(resolve(root, "deployments/local.json"), "utf8")).valva;
-console.log("      Valva: " + valva);
+const dep = JSON.parse(readFileSync(resolve(root, "deployments/local.json"), "utf8"));
+const valva = dep.valva;
+const cash = dep.cash;
+console.log("      Valva: " + valva + "   ValvaCash (nakit kapısı): " + cash);
+Object.assign(demoEnv, { VALVA_ADDRESS: valva, CASH_ADDRESS: cash });
 done();
 
 step(5, "Demo Ayşe ve Burak pozisyonları ile teklifleri hazırlanıyor (5–6 dk sürer, takılmadı)");
@@ -117,6 +120,6 @@ console.log("\n  ➜  RADAR: http://localhost:3000/radar   (kapatmak için Ctrl+
 const web = spawn(...sh("npx", ["next", "dev"], {
   cwd: resolve(root, "web"),
   stdio: "inherit",
-  env: { ...process.env, ...demoEnv, NEXT_PUBLIC_DEMO_RPC: FORK_RPC, NEXT_PUBLIC_VALVA_ADDRESS: valva },
+  env: { ...process.env, ...demoEnv, NEXT_PUBLIC_DEMO_RPC: FORK_RPC, NEXT_PUBLIC_VALVA_ADDRESS: valva, NEXT_PUBLIC_CASH_ADDRESS: cash },
 }));
 web.on("exit", (code) => { cleanup(); process.exit(code ?? 0); });

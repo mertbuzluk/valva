@@ -18,4 +18,12 @@ export function valvaAddress(name = process.env.DEPLOY_NAME || "local"): `0x${st
   return undefined;
 }
 
+/// ValvaCash address: env first, then the same deployments file.
+export function cashAddress(name = process.env.DEPLOY_NAME || "local"): `0x${string}` | undefined {
+  if (process.env.CASH_ADDRESS) return process.env.CASH_ADDRESS as `0x${string}`;
+  const f = resolve(import.meta.dirname, `../deployments/${name}.json`);
+  if (existsSync(f)) return JSON.parse(readFileSync(f, "utf8")).cash;
+  return undefined;
+}
+
 export const root = resolve(import.meta.dirname, "..");

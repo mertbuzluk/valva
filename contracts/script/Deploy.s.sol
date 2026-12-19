@@ -3,9 +3,10 @@ pragma solidity 0.8.28;
 
 import {Script, console2} from "forge-std/Script.sol";
 import {Valva} from "../src/Valva.sol";
+import {ValvaCash} from "../src/ValvaCash.sol";
 import {MonadAddresses as M} from "../src/Addresses.sol";
 
-/// @notice Deploys Valva and lists the syrupUSDC and USDe markets.
+/// @notice Deploys Valva (lists the syrupUSDC and USDe markets) and ValvaCash (the USDC cash door).
 /// Constructor parameters come from the environment (spec 8.1):
 ///   demo (fork / Tenderly):     MIN_ORDER=100e6  MAX_ORDER=max     MIN_ORDER_AGE=1
 ///   first mainnet opening:      MIN_ORDER=10e6   MAX_ORDER=1000e6  MIN_ORDER_AGE=20
@@ -39,6 +40,7 @@ contract Deploy is Script {
                 depositBase: depositBase
             })
         );
+        ValvaCash cash = new ValvaCash(M.USDC, M.A_USDC, treasury, minOrder);
         if (owner == deployer) {
             valva.addMarket(M.SYRUP_USDC, syrupRef);
             valva.addMarket(M.USDE, usdeRef);
@@ -46,8 +48,10 @@ contract Deploy is Script {
         vm.stopBroadcast();
 
         console2.log("Valva deployed at", address(valva));
+        console2.log("ValvaCash deployed at", address(cash));
         string memory j = "deploy";
         vm.serializeAddress(j, "valva", address(valva));
+        vm.serializeAddress(j, "cash", address(cash));
         vm.serializeUint(j, "chainId", block.chainid);
         vm.serializeUint(j, "block", block.number);
         vm.serializeUint(j, "minOrder", minOrder);

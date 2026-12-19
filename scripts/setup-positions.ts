@@ -5,7 +5,7 @@
  *   npm run setup-positions -- --ayse 10 --burak 10
  */
 import { parseUnits, type Hex } from "viem";
-import { AYSE_BOT_BASE, BURAK_BOT_BASE, botAddress } from "../web/lib/demo-core.ts";
+import { AYSE_BOT_BASE, BURAK_BOT_BASE, CASH_BOT_BASE, botAddress } from "../web/lib/demo-core.ts";
 import { MONAD } from "../web/lib/addresses.ts";
 import { demo, realBorrowers, rng } from "./common.ts";
 
@@ -52,6 +52,14 @@ async function main() {
     await d.makeBurak(b, amt);
     await d.post(b, "bid", "syrupUSDC", amt, bps);
     console.log(`burak bot ${b} ${Number(amt) / 1e6} USDC @ ${bps}`);
+  }
+  // Cash door (ValvaCash): two USDC buyers so "Hemen nakde çık" always has a live bid.
+  if (d.cfg.cash) {
+    for (const [i, bps] of [[0, 9920], [1, 9900]] as const) {
+      const c = botAddress(CASH_BOT_BASE + i);
+      await d.postCashBid(c, parseUnits("50000", 6), bps);
+      console.log(`cash buyer ${c} 50000 aUSDC @ ${bps}`);
+    }
   }
   void MONAD;
 }

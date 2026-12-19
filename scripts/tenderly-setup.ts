@@ -72,13 +72,15 @@ async function main() {
     ["script", "script/Deploy.s.sol", "--rpc-url", adminRpc, "--broadcast", "--private-key", pk, "--slow", "--skip-simulation"],
     { cwd: resolve(root, "contracts"), stdio: "inherit", env: { ...process.env, DEPLOY_NAME: "demo", MIN_ORDER_AGE: "1" } },
   );
-  const valva = JSON.parse(readFileSync(resolve(root, "deployments/demo.json"), "utf8")).valva;
+  const deployed = JSON.parse(readFileSync(resolve(root, "deployments/demo.json"), "utf8"));
+  const valva = deployed.valva;
+  const cash = deployed.cash;
 
   // Bots + positions
   execFileSync("npx", ["tsx", "scripts/setup-positions.ts", "--ayse", "10", "--burak", "10"], {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, DEMO_BACKEND: "tenderly", DEMO_ADMIN_RPC: adminRpc, VALVA_ADDRESS: valva, DEPLOY_NAME: "demo" },
+    env: { ...process.env, DEMO_BACKEND: "tenderly", DEMO_ADMIN_RPC: adminRpc, VALVA_ADDRESS: valva, CASH_ADDRESS: cash, DEPLOY_NAME: "demo" },
   });
 
   const d = new Demo({ backend: "tenderly", adminRpc, publicRpc, valva });
@@ -89,6 +91,7 @@ async function main() {
   console.log(`  TENDERLY_ADMIN_RPC=${adminRpc}        (server only, never NEXT_PUBLIC_)`);
   console.log(`  NEXT_PUBLIC_DEMO_RPC=${publicRpc}`);
   console.log(`  NEXT_PUBLIC_VALVA_ADDRESS=${valva}`);
+  console.log(`  NEXT_PUBLIC_CASH_ADDRESS=${cash}`);
   console.log(`  NEXT_PUBLIC_DEMO_EXPLORER=${explorer}`);
   console.log(`  NEXT_PUBLIC_FORK_BLOCK=${forkBlock}`);
   if (!existsSync(resolve(root, "web/public/tur-replay.json"))) console.log("Tip: run `npm run toplu-tur` against this VNet to record the replay.");

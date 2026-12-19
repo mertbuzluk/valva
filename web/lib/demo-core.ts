@@ -19,7 +19,7 @@ import {
   type PublicClient,
 } from "viem";
 import { mnemonicToAccount } from "viem/accounts";
-import { erc20Abi, poolAbi, valvaAbi } from "./abis";
+import { cashAbi, erc20Abi, poolAbi, valvaAbi } from "./abis";
 import { MARKETS, MONAD, marketByKey } from "./addresses";
 import { toCollateral } from "./aave";
 
@@ -30,6 +30,7 @@ export type DemoConfig = {
   adminRpc: string;
   publicRpc: string;
   valva?: Hex;
+  cash?: Hex;
 };
 
 /// anvil's well-known public test mnemonic. Never holds real funds.
@@ -41,7 +42,8 @@ export function demoConfigFromEnv(env: Record<string, string | undefined> = proc
   // Never fall back to the Tenderly admin RPC for the public URL: it would leak to the browser (T45).
   const publicRpc = env.NEXT_PUBLIC_DEMO_RPC || env.TENDERLY_PUBLIC_RPC || (backend === "anvil" ? adminRpc : "");
   const valva = (env.NEXT_PUBLIC_VALVA_ADDRESS || env.VALVA_ADDRESS || undefined) as Hex | undefined;
-  return { backend, adminRpc, publicRpc, valva };
+  const cash = (env.NEXT_PUBLIC_CASH_ADDRESS || env.CASH_ADDRESS || undefined) as Hex | undefined;
+  return { backend, adminRpc, publicRpc, valva, cash };
 }
 
 /// Deterministic bot / demo addresses from the public anvil mnemonic (index offsets keep roles apart).
@@ -49,6 +51,7 @@ export const botAddress = (index: number) => mnemonicToAccount(ANVIL_MNEMONIC, {
 export const KEEPER_INDEX = 0;
 export const AYSE_BOT_BASE = 100;
 export const BURAK_BOT_BASE = 200;
+export const CASH_BOT_BASE = 300;
 
 export class Demo {
   readonly cfg: DemoConfig;
@@ -179,6 +182,17 @@ export class Demo {
     await this.sendAs(addr, MONAD.pool as Hex, encodeFunctionData({ abi: poolAbi, functionName: "setUserEMode", args: [m.emode] }));
     await this.sendAs(addr, MONAD.pool as Hex, encodeFunctionData({ abi: poolAbi, functionName: "setUserUseReserveAsCollateral", args: [m.asset, true] }));
     await this.sendAs(addr, MONAD.pool as Hex, encodeFunctionData({ abi: poolAbi, functionName: "borrow", args: [MONAD.usdc, debt, 2n, 0, addr] }));
+  }
+
+  /// A cash buyer (ValvaCash): holds USDC, approves exactly the bid's cost, posts a standing bid for aUSDC.
+  async postCashBid(owner: Hex, amount: bigint, priceBps: number, ttlSec = 86_400 * 7) {
+    if (!this.cfg.cash) throw new Error("CASH address not configured (NEXT_PUBLIC_CASH_ADDRESS)");
+    const cost = (amount * BigInt(priceBps)) / 10_000n;
+    await this.setNative(owner);
+    await this.addToken(MONAD.usdc as Hex, owner, cost);
+    await this.sendAs(owner, MONAD.usdc as Hex, encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [this.cfg.cash, cost] }));
+    const block = await this.client.getBlock();
+    await this.sendAs(owner, this.cfg.cash, encodeFunctionData({ abi: cashAbi, functionName: "postBid", args: [amount, priceBps, Number(block.timestamp) + ttlSec] }));
   }
 
   async approve(owner: Hex, token: Hex, amount: bigint) {

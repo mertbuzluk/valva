@@ -2,11 +2,13 @@ import "./env.ts";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { Demo, demoConfigFromEnv } from "../web/lib/demo-core.ts";
-import { root, valvaAddress } from "./env.ts";
+import { root, valvaAddress, cashAddress } from "./env.ts";
 
 export function demo(): Demo {
   const cfg = demoConfigFromEnv();
-  cfg.valva = cfg.valva || valvaAddress(process.env.DEPLOY_NAME || (cfg.backend === "tenderly" ? "demo" : "local"));
+  const name = process.env.DEPLOY_NAME || (cfg.backend === "tenderly" ? "demo" : "local");
+  cfg.valva = cfg.valva || valvaAddress(name);
+  cfg.cash = cfg.cash || cashAddress(name);
   return new Demo(cfg);
 }
 

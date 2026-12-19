@@ -26,3 +26,15 @@ export const poolAbi = parseAbi([
 ]);
 
 export const oracleAbi = parseAbi(["function getAssetPrice(address asset) view returns (uint256)"]);
+
+/// ValvaCash: the USDC cash door (contracts/src/ValvaCash.sol).
+export const cashAbi = parseAbi([
+  "function postBid(uint128 amount, uint16 priceBps, uint40 deadline) returns (uint256)",
+  "function cancelBid(uint256 id)",
+  "function sell(uint256 id, uint256 amount, uint16 minPriceBps) returns (uint256)",
+  "function available(uint256 id) view returns (uint256)",
+  "function bestBid(uint256 amount, uint256 scan) view returns (uint256 id, uint256 priceBps, uint256 avail)",
+  "function quote(uint256 amount, uint16 priceBps) pure returns (uint256 toSeller, uint256 fee)",
+  "function bidCount() view returns (uint256)",
+  "event Sold(uint256 indexed id, address indexed seller, address indexed buyer, uint256 amount, uint256 toSeller, uint256 fee)",
+]);

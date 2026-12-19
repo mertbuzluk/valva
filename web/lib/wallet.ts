@@ -9,13 +9,14 @@ import {
   type WalletClient,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { erc20Abi, valvaAbi } from "./abis";
+import { cashAbi, erc20Abi, valvaAbi } from "./abis";
 import { MONAD, marketByKey } from "./addresses";
 import { monadDemo } from "./networks";
 
 export type RuntimeConfig = {
   demoRpc: string;
   valva: Hex | null;
+  cash: Hex | null;
   backend: string;
   interactive: boolean;
   explorer: string | null;
@@ -120,4 +121,29 @@ export async function postOrder(opts: {
   await pub.waitForTransactionReceipt({ hash: h2 });
   opts.onStep?.({ label: `Teklif verildi (${Number(dep) / 1e18} MON depozito)`, hash: h2 });
   return h2;
+}
+
+export type CashOffer = { id: bigint; priceBps: number; available: bigint; toSeller: bigint; fee: bigint };
+
+/// Best live cash bid that can take `amount` aUSDC right now (ValvaCash checks the buyer's real USDC).
+export async function bestCashOffer(pub: PublicClient, cash: Hex, amount: bigint): Promise<CashOffer | null> {
+  const [id, priceBps, avail] = (await pub.readContract({ address: cash, abi: cashAbi, functionName: "bestBid", args: [amount, 200n] })) as readonly [bigint, bigint, bigint];
+  if (priceBps === 0n) return null;
+  const [toSeller, fee] = (await pub.readContract({ address: cash, abi: cashAbi, functionName: "quote", args: [amount, Number(priceBps)] })) as readonly [bigint, bigint];
+  return { id, priceBps: Number(priceBps), available: avail, toSeller, fee };
+}
+
+/// Ayşe sells aUSDC into the best cash bid: approve exactly this sale (+Aave rounding buffer), then sell.
+export async function sellForCash(opts: { pub: PublicClient; wallet: WalletClient; cash: Hex; offer: CashOffer; amount: bigint; onStep?: (s: Step) => void }) {
+  const { pub, wallet, cash, offer, amount } = opts;
+  const account = wallet.account!;
+  const chain = wallet.chain;
+  opts.onStep?.({ label: "İzin: aUSDC (sadece bu satış kadar)" });
+  const h1 = await wallet.writeContract({ account, chain, address: MONAD.aUsdc as Hex, abi: erc20Abi, functionName: "approve", args: [cash, amount + amount / 100_000n + 10n] });
+  await pub.waitForTransactionReceipt({ hash: h1 });
+  opts.onStep?.({ label: "İzin verildi", hash: h1 });
+  const h2 = await wallet.writeContract({ account, chain, address: cash, abi: cashAbi, functionName: "sell", args: [offer.id, amount, offer.priceBps] });
+  const r = await pub.waitForTransactionReceipt({ hash: h2 });
+  if (r.status !== "success") throw new Error("Satış gerçekleşmedi (alıcı teklifi değişmiş olabilir).");
+  opts.onStep?.({ label: `Nakit geldi: ${(Number(offer.toSeller) / 1e6).toLocaleString("tr-TR")} USDC (fiyat %${(offer.priceBps / 100).toLocaleString("tr-TR")}, ücret ${(Number(offer.fee) / 1e6).toLocaleString("tr-TR")} USDC)`, hash: h2 });
 }
