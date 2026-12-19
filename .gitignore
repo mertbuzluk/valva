@@ -1,0 +1,22 @@
+# secrets (S12)
+.env
+.env.*
+!.env.example
+
+# foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
+broadcast/
+
+# node / next
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.vercel/
+next-env.d.ts
+
+# misc
+.DS_Store
+*.log
