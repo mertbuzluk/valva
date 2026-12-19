@@ -54,7 +54,6 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
 
     // Aave reserve configuration bits.
     uint256 private constant ACTIVE_BIT = 56;
-    uint256 private constant FROZEN_BIT = 57;
     uint256 private constant PAUSED_BIT = 60;
 
     uint256 private constant VARIABLE_RATE = 2;
@@ -447,16 +446,17 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
     function _execute(uint256 roundId, uint256 maxPairs) internal {
         Round storage r = _rounds[roundId];
         _tstore(T_KEEPER, uint256(uint160(msg.sender)));
-        uint256 end = r.nextPair + maxPairs;
+        uint256 start = r.nextPair;
+        uint256 end = start + maxPairs;
         if (end > r.pairs.length) end = r.pairs.length;
-        for (uint256 i = r.nextPair; i < end; ++i) {
+        // Effects first: the cursor moves before any external call.
+        r.nextPair = uint32(end);
+        bool finished = end == r.pairs.length;
+        if (finished) activeRound[r.market] = 0;
+        for (uint256 i = start; i < end; ++i) {
             _executeOne(roundId, i);
         }
-        r.nextPair = uint32(end);
-        if (end == r.pairs.length) {
-            activeRound[r.market] = 0;
-            emit RoundFinished(roundId);
-        }
+        if (finished) emit RoundFinished(roundId);
         _tstore(T_KEEPER, 0);
     }
 
@@ -573,7 +573,7 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
             uint256 debtBefore = debtUsdc.balanceOf(burak);
             if (x > debtBefore) revert BadAmount();
             usdc.forceApprove(address(pool), x);
-            pool.repay(address(usdc), x, VARIABLE_RATE, burak);
+            if (pool.repay(address(usdc), x, VARIABLE_RATE, burak) != x) revert ShortReceived();
             usdc.forceApprove(address(pool), 0);
             if (debtBefore - debtUsdc.balanceOf(burak) + 1 < x) revert ShortReceived();
         }
@@ -601,7 +601,7 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
 
         if (IERC20(market).balanceOf(address(aCol)) >= toAyse) {
             uint256 aBefore = aCol.balanceOf(address(this));
-            pool.withdraw(market, toAyse, ayse);
+            if (pool.withdraw(market, toAyse, ayse) != toAyse) revert ShortReceived();
             if (aBefore - aCol.balanceOf(address(this)) > toAyse + 1) revert LimitBreached();
         } else {
             // Reserve cash is lent out (USDe): Ayşe gets the receipt and withdraws later.
@@ -616,9 +616,9 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
             uint256 got = aUsdc.balanceOf(address(this)) - before;
             if (got + 1 < x) revert ShortReceived();
             uint256 uBefore = usdc.balanceOf(address(this));
-            pool.withdraw(address(usdc), type(uint256).max, address(this));
+            uint256 withdrawn = pool.withdraw(address(usdc), type(uint256).max, address(this));
             uint256 out = usdc.balanceOf(address(this)) - uBefore;
-            if (out < x) revert ShortReceived();
+            if (out < x || withdrawn != out) revert ShortReceived();
             // Rounding surplus (at most 1 wei) goes back to Ayşe so the contract keeps no USDC.
             if (out > x) usdc.safeTransfer(ayse, out - x);
         }
@@ -836,8 +836,9 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
         id = list[0];
         for (uint256 i = 1; i < list.length; ++i) {
             uint256 c = list[i];
-            bool cBetter = _better(c, id, isAsk);
-            if (best ? cBetter : (!cBetter && orders[c].limitBps != orders[id].limitBps)) {
+            // best: strictly better than the current pick; worst: strictly better pick means c is worse
+            bool take = best ? _better(c, id, isAsk) : _better(id, c, isAsk);
+            if (take) {
                 idx = i;
                 id = c;
             }
@@ -955,7 +956,7 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
         Market storage m = markets[market];
         if (m.refFeed == address(0)) return false;
         uint256 pOracle = oracle.getAssetPrice(market);
-        uint256 pRef;
+        uint256 pRef = 0;
         try IPriceFeed(m.refFeed).latestAnswer() returns (int256 ans) {
             pRef = ans > 0 ? uint256(ans) : 0;
         } catch {
