@@ -1,0 +1,661 @@
+{
+  "createdAt": "2026-12-19T13:35:46.258Z",
+  "network": "anvil (Monad mainnet kopyası)",
+  "forkBlock": "132166956",
+  "valva": "0xabebE9a2D62Af9a89E86EB208b51321e748640C3",
+  "market": "syrupUSDC",
+  "priceBps": 9885,
+  "pairCount": 11,
+  "volume": 11000,
+  "seconds": 4.012,
+  "pool": {
+    "before": {
+      "supplied": 78624304.67206,
+      "borrowed": 71802071.774899,
+      "cash": 6825823.648188
+    },
+    "after": {
+      "supplied": 78613304.983221,
+      "borrowed": 71791072.120661,
+      "cash": 6825823.648188
+    }
+  },
+  "people": [
+    {
+      "address": "0x83AfAa2C19f02c68ac379bac1B4d2e4CA0D35c8b",
+      "side": "ask",
+      "amount": 500,
+      "bps": 9800,
+      "real": false,
+      "orderId": "1",
+      "before": {
+        "aUsdc": 500.000342,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0.000349,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 411.921746
+      }
+    },
+    {
+      "address": "0x16090Da04108a90841F8B1F446A7d3D71429AF52",
+      "side": "ask",
+      "amount": 600,
+      "bps": 9900,
+      "real": false,
+      "orderId": "2",
+      "before": {
+        "aUsdc": 600.000401,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 600.000411,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0x7590f25c268393aD6683d6B5fE6C64fdc71A7461",
+      "side": "ask",
+      "amount": 2400,
+      "bps": 9870,
+      "real": false,
+      "orderId": "3",
+      "before": {
+        "aUsdc": 2400.001566,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0.001604,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 1977.224385
+      }
+    },
+    {
+      "address": "0x828DA46e6c8552FE0A43aa9756ed1Bc3172bc139",
+      "side": "ask",
+      "amount": 2300,
+      "bps": 9920,
+      "real": false,
+      "orderId": "4",
+      "before": {
+        "aUsdc": 2300.001465,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 2300.001504,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0x677C808f267C5f9477f120c28b57135Ff6a5B856",
+      "side": "ask",
+      "amount": 900,
+      "bps": 9950,
+      "real": false,
+      "orderId": "5",
+      "before": {
+        "aUsdc": 900.000558,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 900.000573,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0x6DAa67680f3f935f2c2e429217E5597b6d7dE343",
+      "side": "ask",
+      "amount": 600,
+      "bps": 9820,
+      "real": false,
+      "orderId": "6",
+      "before": {
+        "aUsdc": 600.000362,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0.000372,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 494.306096
+      }
+    },
+    {
+      "address": "0xFFC118B91DaBf5f2e9579fDDF7A01FB85dF9bddc",
+      "side": "ask",
+      "amount": 2700,
+      "bps": 9840,
+      "real": false,
+      "orderId": "7",
+      "before": {
+        "aUsdc": 2700.001587,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0.001629,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 2224.377433
+      }
+    },
+    {
+      "address": "0x650d75C491A1e17A5779a9013202883A62b7cAab",
+      "side": "ask",
+      "amount": 2200,
+      "bps": 9930,
+      "real": false,
+      "orderId": "8",
+      "before": {
+        "aUsdc": 2200.001259,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 2200.001297,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0x942e2f9af12a68fde84f7918F37B9A956b642D54",
+      "side": "ask",
+      "amount": 3400,
+      "bps": 9810,
+      "real": false,
+      "orderId": "9",
+      "before": {
+        "aUsdc": 3400.001892,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0.001944,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 2801.067878
+      }
+    },
+    {
+      "address": "0x0e4C25a010B432Cf6B1259E82FB044A2f97ab07C",
+      "side": "ask",
+      "amount": 1400,
+      "bps": 9840,
+      "real": false,
+      "orderId": "10",
+      "before": {
+        "aUsdc": 1400.000757,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0.000778,
+        "debt": 0,
+        "aCollateral": 0,
+        "collateral": 1153.380891
+      }
+    },
+    {
+      "address": "0x42cBC74D159f243FAa636759DED727AE3b1D9471",
+      "side": "bid",
+      "amount": 2900,
+      "bps": 9990,
+      "real": false,
+      "orderId": "11",
+      "before": {
+        "aUsdc": 0,
+        "debt": 2900.001775,
+        "aCollateral": 3145.168409,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 0.001832,
+        "aCollateral": 753.630739,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0x9e7eF0F7b0AE2dA4A38Ea10e20a381D89DCdf957",
+      "side": "bid",
+      "amount": 2000,
+      "bps": 9910,
+      "real": false,
+      "orderId": "12",
+      "before": {
+        "aUsdc": 0,
+        "debt": 2000.001147,
+        "aCollateral": 2169.081662,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 0.001186,
+        "aCollateral": 519.745338,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0xF6b5275d86F3116a5e99a57811c91261e2C1De28",
+      "side": "bid",
+      "amount": 1600,
+      "bps": 10030,
+      "real": false,
+      "orderId": "13",
+      "before": {
+        "aUsdc": 0,
+        "debt": 1600.000857,
+        "aCollateral": 1735.265329,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 0.000889,
+        "aCollateral": 415.79627,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0xd35F88407a7DE00AD1420777C1FD6E90C60091C5",
+      "side": "bid",
+      "amount": 2600,
+      "bps": 9890,
+      "real": false,
+      "orderId": "14",
+      "before": {
+        "aUsdc": 0,
+        "debt": 2600.00129,
+        "aCollateral": 2819.80616,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 0.001341,
+        "aCollateral": 675.668938,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0xCD1BfAE32108B6a2CA567A6C6e161690e578fb8d",
+      "side": "bid",
+      "amount": 2900,
+      "bps": 9890,
+      "real": false,
+      "orderId": "15",
+      "before": {
+        "aUsdc": 0,
+        "debt": 2900.001328,
+        "aCollateral": 3145.168409,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 2300.001388,
+        "aCollateral": 2650.367512,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0x318733b740a03619452EF79F39d6e329703C0573",
+      "side": "bid",
+      "amount": 1300,
+      "bps": 10020,
+      "real": false,
+      "orderId": "16",
+      "before": {
+        "aUsdc": 0,
+        "debt": 1300.000544,
+        "aCollateral": 1409.90308,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 0.000569,
+        "aCollateral": 337.834469,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0xf7EF0506e7D3167986ed0370E10a5769641bfd20",
+      "side": "bid",
+      "amount": 3200,
+      "bps": 9850,
+      "real": false,
+      "orderId": "17",
+      "before": {
+        "aUsdc": 0,
+        "debt": 3200.001213,
+        "aCollateral": 3470.530659,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 3200.00128,
+        "aCollateral": 3470.530659,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0x2c8Ab749E426BC4652b02b3e217A87D7B5951a6A",
+      "side": "bid",
+      "amount": 800,
+      "bps": 9860,
+      "real": false,
+      "orderId": "18",
+      "before": {
+        "aUsdc": 0,
+        "debt": 800.000273,
+        "aCollateral": 867.632664,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 800.00029,
+        "aCollateral": 867.632664,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0x281361736C998AF5E1812E1A6500418526501C81",
+      "side": "bid",
+      "amount": 2100,
+      "bps": 9850,
+      "real": false,
+      "orderId": "19",
+      "before": {
+        "aUsdc": 0,
+        "debt": 2100.000635,
+        "aCollateral": 2277.535745,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 2100.000679,
+        "aCollateral": 2277.535745,
+        "collateral": 0
+      }
+    },
+    {
+      "address": "0xCe4F66D4b514FDA7238A45Deea74A0BbFab1682C",
+      "side": "bid",
+      "amount": 1700,
+      "bps": 9890,
+      "real": false,
+      "orderId": "20",
+      "before": {
+        "aUsdc": 0,
+        "debt": 1700.000448,
+        "aCollateral": 1843.719412,
+        "collateral": 0
+      },
+      "after": {
+        "aUsdc": 0,
+        "debt": 1700.000484,
+        "aCollateral": 1843.719412,
+        "collateral": 0
+      }
+    }
+  ],
+  "txs": [
+    {
+      "kind": "settle",
+      "hash": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "gasUsed": "29000000"
+    }
+  ],
+  "events": [
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "RoundSettled",
+      "args": {
+        "roundId": "1",
+        "market": "0xaB6e5a0C3799d020c790D34F7B2C02639e238AF7",
+        "priceBps": "9885",
+        "pairCount": "11",
+        "volume": "11000000000"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "1",
+        "bidId": "13",
+        "amount": "500000000",
+        "toAyse": "411921746"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "1",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "9",
+        "bidId": "13",
+        "amount": "1100000000",
+        "toAyse": "906227843"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "13",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "9",
+        "bidId": "16",
+        "amount": "1300000000",
+        "toAyse": "1070996542"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "16",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "9",
+        "bidId": "11",
+        "amount": "1000000000",
+        "toAyse": "823843493"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "9",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "6",
+        "bidId": "11",
+        "amount": "600000000",
+        "toAyse": "494306096"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "6",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "7",
+        "bidId": "11",
+        "amount": "1300000000",
+        "toAyse": "1070996542"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "11",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "7",
+        "bidId": "12",
+        "amount": "1400000000",
+        "toAyse": "1153380891"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "7",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "10",
+        "bidId": "12",
+        "amount": "600000000",
+        "toAyse": "494306096"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "12",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "10",
+        "bidId": "14",
+        "amount": "800000000",
+        "toAyse": "659074795"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "10",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "3",
+        "bidId": "14",
+        "amount": "1800000000",
+        "toAyse": "1482918289"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "14",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "PairExecuted",
+      "args": {
+        "roundId": "1",
+        "askId": "3",
+        "bidId": "15",
+        "amount": "600000000",
+        "toAyse": "494306096"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "OrderClosed",
+      "args": {
+        "id": "3",
+        "reason": "6"
+      }
+    },
+    {
+      "tx": "0x2d3ccdce9db0e4fa255ad34fbbd2e55c871f828a43f6704cfb1f48018257a63d",
+      "event": "RoundFinished",
+      "args": {
+        "roundId": "1"
+      }
+    }
+  ]
+}
