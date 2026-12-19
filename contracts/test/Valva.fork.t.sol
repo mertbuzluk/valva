@@ -887,4 +887,21 @@ contract ValvaForkTest is ValvaBase {
         assertTrue(_active(e1), "the remaining ask is fully backed again");
         assertEq(valva.askOpen(ayse), 1000e6);
     }
+
+    /// T46: Morpho holds less idle USDC than the pair needs. The pair fills up to that liquidity instead of
+    ///      failing; the rest stays on the book and fills when liquidity is back.
+    function test_T46_morphoLiquidityCapsPair() public {
+        address ayse = _ayse("ayse", 1000e6);
+        address burak = _burak("burak", 1000e6);
+        uint256 a = _ask(ayse, 1000e6, 9850);
+        uint256 b = _bid(burak, 1000e6, 9950);
+        vm.mockCall(M.USDC, abi.encodeWithSelector(IERC20.balanceOf.selector, M.MORPHO), abi.encode(uint256(300e6)));
+        _settle();
+        assertApproxEqAbs(debtUsdc.balanceOf(burak), 700e6, DEBT_DUST, "300 USDC closed");
+        assertTrue(_active(a) && _active(b), "rest waits");
+        assertEq(valva.credits(ayse) + valva.credits(burak) + valva.credits(treasury), 0, "no penalty");
+        vm.clearMockedCalls();
+        _settle();
+        assertLe(debtUsdc.balanceOf(burak), DEBT_DUST, "rest filled");
+    }
 }

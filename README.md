@@ -245,6 +245,7 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 | Devre kesici + Aave rezerv kontrolü | Bozuk fiyatla ya da durdurulmuş Aave'de takas |
 | Kontrat güncellenemez, yönetici para çekemez, hazine `immutable` | Yönetici kaynaklı fon kaybı |
 | Pull ödemeler (`withdrawDeposit`, `claimFee`) | Bir kullanıcının turu kilitlemesi |
+| Anlık borç, Morpho'daki boş USDC kadar parçalarla alınır; her çift borcu aynı işlemde geri verdiği için aynı USDC çift çift yeniden kullanılır | Morpho'da az USDC varken takasın tamamen durması |
 | Ayşe her zaman teminatın **kendisini** alır; teminat kasasında nakit yoksa çift cezasız bekler | Ayşe'nin bir kilitli kasadan çıkıp başka bir kilitli kasaya girmesi |
 | Tasfiye edilebilir durumdaki borçlunun teklifi cezasız kapanır | Takas edilemeyen bir teklifin her turda defteri tıkaması |
 | Aave'nin birkaç wei'lik yuvarlaması ceza sayılmaz | İzni tam tutar kadar veren dürüst kullanıcının cezalanması |
@@ -302,7 +303,6 @@ Monad ana ağı (chain 143). Aave adresleri Aave'nin resmi adres defterinden (Aa
 
 **Sonraki adımlar:**
 - **Faiz avcısı:** borcu olmayan syrupUSDC/USDe sahipleri, havuz doluyken yüksek faiz kazanmak için Ayşe'nin alacağını alır. Böylece Ayşe'nin karşısına borçluların yanında ikinci bir alıcı grubu gelir.
-- **İkinci anlık borç kaynağı:** Morpho'daki USDC yetmezse çift bugün cezasız bekliyor. Aave'nin kendi anlık borcu bu iş için uygun değil (kasa boşken Aave'den USDC alınamaz ve ücreti USDC ister), bu yüzden Morpho dışındaki USDC havuzları (ör. DEX flash swap) eklenecek; ücreti varsa tur fiyatına yansıtılacak.
 - **Yeni pazarlar:** sUSDe teminatı, USDT0 borcu; Aave V4 geldiğinde V4 desteği.
 
 ---

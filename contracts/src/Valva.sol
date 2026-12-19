@@ -514,6 +514,10 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
             return;
         }
         if (lim <= amt) amt = lim > 1 ? lim - 1 : 0; // a fill may use 1 wei more allowance than it moves
+        // The flash loan can't exceed Morpho's idle USDC. Each pair returns the loan in the same call, so the
+        // same liquidity serves pair after pair; a pair bigger than it fills partly and the rest waits.
+        uint256 fl = usdc.balanceOf(address(morpho));
+        if (amt > fl) amt = fl;
         IERC20 aCol = IERC20(markets[r.market].aToken);
         uint256 colMax = _toCollateral(r.market, amt, r.priceBps);
         lim = Math.min(aCol.allowance(b.owner, address(this)), aCol.balanceOf(b.owner));
