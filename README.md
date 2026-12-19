@@ -4,7 +4,7 @@
 
 Aave'de parasını çekemeyen yatırımcı ile borcunu kapatmak isteyen borçluyu **Monad'da tek işlemde** buluşturan, izin gerektirmeyen bir çıkış pazarı. Aave'de hiçbir değişiklik gerekmez, kimse kimseye para emanet etmez, kasadaki nakde dokunulmaz.
 
-`Monad ana ağı (chain 143)` · `Aave V3.7` · `Morpho Blue` · `Solidity / Foundry` · `Next.js` · **44/44 test gerçek Monad ana ağ kopyasında geçti**
+`Monad ana ağı (chain 143)` · `Aave V3.7` · `Morpho Blue` · `Solidity / Foundry` · `Next.js` · **61 test gerçek Monad ana ağ kopyasında geçti**
 
 ---
 
@@ -17,7 +17,7 @@ Aave'de parasını çekemeyen yatırımcı ile borcunu kapatmak isteyen borçluy
 | **Valva ne yapıyor?** | İkisini eşleştiriyor: Burak'ın borcu Ayşe'nin alacağıyla kapanıyor, Ayşe karşılığında Burak'ın teminatını alıyor. Tek işlem, ya hep ya hiç. |
 | **Kim ne kazanıyor?** | Ayşe zararına satmadan, sıra beklemeden çıkıyor. Burak teminatını borsada zararına satmadan borcunu kapatıyor. Havuz boşalmıyor. |
 | **Neden yeni?** | Bugün piyasada **dolar varlıkları için, aracı kasa olmadan, mevcut Aave pozisyonlarını doğrudan eşleştiren** bir pazar yok. Ayrıntı: [Bu daha önce yapılmadı mı?](#4-bu-daha-önce-yapılmadı-mı) |
-| **Çalışıyor mu?** | Evet. Gerçek Aave ve gerçek Morpho üzerinde, sahte kontrat (mock) olmadan: **44/44 fork testi, 6/6 invariant, 256 fuzz koşusu**, Slither'da kritik/yüksek bulgu yok. |
+| **Çalışıyor mu?** | Evet. Gerçek Aave ve gerçek Morpho üzerinde, sahte kontrat olmadan: **49/49 eşleştirme testi, 6/6 nakit kapısı testi, 6/6 invariant**, fuzz testleri. Slither uyarıları tek tek incelendi, gerçek açık yok. |
 
 ---
 
@@ -181,7 +181,7 @@ Takas edilen teminatın **binde 1'i** (%0,1); Ayşe'nin kendi belirlediği alt s
 Pazar başına 50 alış + 50 satış teklifi + 50 kişilik bekleme listesi. Bir tur 20'şer çiftlik gruplarla yürür; 20 çift ~13,5M gaz (Monad blok sınırının altında). TOPLU TUR demosu 50 yatırımcı + 50 borçluyu tek turda eşleştiriyor; borçlular ana ağdaki **gerçek** Aave borçluları.
 
 **Gerçekten çalışıyor mu, yoksa sunum mu?**
-Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor: gerçek Aave Pool, gerçek aToken'lar, gerçek Morpho. Aave veya Morpho için tek bir sahte kontrat yok. Sonuçlar ve ham çıktılar repoda: [`docs/test-results.md`](docs/test-results.md).
+Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor: gerçek Aave Pool, gerçek aToken'lar, gerçek Morpho. Aave veya Morpho için tek bir sahte kontrat yok. Sadece üç uç durum testi (T43, T44, T46), gerçek ağda o an olmayan bir durumu kurmak için tek bir okuma değerini `vm.mockCall` ile değiştirir (teminat kasasında nakit yok, fiyat düştü, Morpho'da az USDC var). Sonuçlar ve ham çıktılar repoda: [`docs/test-results.md`](docs/test-results.md).
 
 ---
 
@@ -191,19 +191,20 @@ Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor:
 
 | Ne | Sonuç | Kaynak |
 |---|---|---|
-| Fork testleri (T1–T41 + ek) | **44 / 44 geçti** | [`forge-test-fork.txt`](docs/forge-test-fork.txt) |
+| Eşleştirme fork testleri (T1–T46 + ek) | **49 / 49 geçti** | [`forge-test-fork.txt`](docs/forge-test-fork.txt) |
+| Nakit kapısı fork testleri (C1–C6, C6 fuzz) | **6 / 6 geçti** | [`forge-test-cash.txt`](docs/forge-test-cash.txt) |
 | Invariant testleri (I1–I6) | **6 / 6 geçti** · 64 koşu, 2.048 çağrı, 0 revert | [`forge-test-invariant.txt`](docs/forge-test-invariant.txt) |
 | Fuzz: tur fiyatı kimsenin sınırını aşmaz | 256 koşu geçti | `testFuzz_T32` |
-| Slither statik analiz | Kritik / yüksek gerçek bulgu yok | [`docs/slither.md`](docs/slither.md) |
+| Slither statik analiz | Her uyarı incelendi; yüksek seviye uyarılar bilinçli tasarım veya yanlış alarm, gerçek açık yok | [`docs/slither.md`](docs/slither.md) |
 | Ön doğrulama: gerçek Aave ile adım adım takas | Geçti | [`docs/preflight.md`](docs/preflight.md) |
-| Gaz: tek çift (fiyat + takas aynı işlemde) | 1.719.030 | [`gas-report.txt`](docs/gas-report.txt) |
+| Gaz: tek çift (fiyat + takas aynı işlemde) | 1.725.894 | [`gas-report.txt`](docs/gas-report.txt) |
 | Gaz: 20 çiftlik grup | ~13,5M | [`gas-report.txt`](docs/gas-report.txt) |
-| Kontrat boyutu | 23.872 B (24.576 B sınırının altında) | [`sizes.txt`](docs/sizes.txt) |
+| Kontrat boyutu | Valva 24.142 B, ValvaCash 3.469 B (24.576 B sınırının altında) | [`sizes.txt`](docs/sizes.txt) |
 
 **Invariant'lar (her durumda doğru kalması gerekenler):**
 I1 tur sonunda kontratta para kalmaz (ücret hariç) · I2 kimse kendi sınırından kötü fiyat almaz · I3 teklif miktarından fazla dolmaz · I4 giren = çıkan + ücret · I5 herkes her zaman iptal edip depozitosunu çekebilir · I6 eşleşmeyen kullanıcının bakiyesi değişmez.
 
-**Test edilen senaryolardan bazıları:** tam ve kısmi dolum, çok çiftli tur, fiyatın herkesin sınırında kalması, sahte teklif ve ceza, takas sırasında izni geri çekme, bir çiftin bozulmasının diğerlerini etkilememesi, geri çağrının dışarıdan tetiklenememesi, kendi kendine eşleşme engeli, %100 dolu havuzda takas, devre kesici, Aave rezervi durdurulmuşken tur, bekleme listesi, son geçerlilik zamanı, borçtan büyük teklif. Tam liste: [`contracts/test/Valva.fork.t.sol`](contracts/test/Valva.fork.t.sol).
+**Test edilen senaryolardan bazıları:** tam ve kısmi dolum, çok çiftli tur, fiyatın herkesin sınırında kalması, sahte teklif ve ceza, takas sırasında izni geri çekme, bir çiftin bozulmasının diğerlerini etkilememesi, geri çağrının dışarıdan tetiklenememesi, kendi kendine eşleşme engeli, %100 dolu havuzda takas, devre kesici, Aave rezervi durdurulmuşken tur, bekleme listesi, son geçerlilik zamanı, borçtan büyük teklif, tam tutar kadar izinle kısmi dolumda ceza olmaması (T42), teminat kasasında nakit yokken çiftin cezasız beklemesi (T43), tasfiye edilebilir borçlunun teklifinin cezasız kapanması (T44), aynı bakiyeyle iki pazarda çift teklif verilememesi (T45), Morpho'da az USDC varken takasın parçalarla sürmesi (T46). Nakit kapısı: %100 dolu havuzda anında USDC'ye çıkış, en düşük fiyat koruması, iznini geri çeken alıcının atlanması, ödeme fuzz testi (C1–C6). Tam liste: [`contracts/test/Valva.fork.t.sol`](contracts/test/Valva.fork.t.sol), [`contracts/test/ValvaCash.fork.t.sol`](contracts/test/ValvaCash.fork.t.sol).
 
 ## 7. Nasıl denenir
 
