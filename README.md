@@ -133,8 +133,13 @@ Ayşe'nin aldığı syrupUSDC ve USDe dolar bazlı, faiz getiren varlıklardır;
 **Burak neden kullansın?**
 Havuz dolunca borç faizi yükselir, Burak borcunu kapatmak ister. Bugün bunun için teminatını borsada satması gerekir (kayma + ücret). Valva'da teminatı doğrudan Ayşe'ye geçer, borsaya hiç uğramaz.
 
-**İki taraf aynı anda var olur mu? (talep riski)**
-Evet, çünkü aynı olay ikisini birden doğurur: havuz dolar, faiz yükselir; yatırımcı çıkmak, borçlu kapatmak ister. Kasım 2026 Monad verisi: Aave USDC havuzunda yatırılan para %50,7, borç %50,4 azaldı. İki taraf birlikte hareket ediyor. Borçlu az kalırsa diye ikinci karşı taraf da planlı (bkz. [yol haritası](#11-yol-haritası)).
+**Krizde herkes çıkmak ister. Kim kiminle eşleşecek?**
+Krizde "herkes" çıkmak istemez; **yatırımcılar** çıkmak ister, **borçlular** ise borcunu kapatmak ister. Valva bu iki grubu eşleştirir ve kriz ikisini aynı anda doğurur:
+
+1. **Aynı olay iki tarafı da yaratır.** Kasa dolunca Aave'nin faiz eğrisi borç faizini sert yükseltir. syrupUSDC/USDe ile kaldıraç yapan borçlu artık zarar eder ve borcunu kapatmak ister, ama nakdi yoktur; tek yolu teminatını borsada zararına satmaktır. Ayşe'nin "çıkmak istiyorum" dediği an, Burak'ın "kapatmak istiyorum" dediği andır. Veri de bunu gösteriyor: Kasım 2026'da Monad Aave USDC havuzunda yatırılan para %50,7, borç %50,4 azaldı; iki taraf birlikte hareket etti.
+2. **Dengesizliği fiyat çözer.** Ayşe'ler çok, Burak'lar azsa tur fiyatı düşer (en fazla %95'e kadar). Bu Burak için daha iyi bir anlaşmadır ve daha çok borçluyu çeker; acelesi olmayan Ayşe bekler. Tıpkı bir borsada olduğu gibi.
+3. **Kimse daha kötü duruma düşmez.** Eşleşmeyen Ayşe'nin parası cüzdanındadır ve Aave'de normal sırasını beklemeye devam eder. Valva, "bekle ya da %23 zararına sat" seçeneklerinin yanına üçüncü bir kapı ekler.
+4. **Borçlu yetmezse ikinci alıcı gelir.** Yol haritasındaki *faiz avcısı*: borcu olmayan syrupUSDC/USDe sahipleri, kriz anındaki yüksek faiz için Ayşe'nin alacağını alır (bkz. [yol haritası](#11-yol-haritası)).
 
 **Fiyat manipüle edilebilir mi?**
 Fiyat, Aave'nin kendi fiyat kaynağına (AaveOracle) göre yüzde olarak verilir; syrupUSDC'nin kaynağı Maple'daki iç değeri izler, borsada alım satımla oynatılamaz. Tur fiyatı %95–%105 aralığına sınırlı. Aave fiyatı ile ikinci bir kaynak arasında %1'den fazla fark 10 blok sürerse **devre kesici** pazarı bekletir.
