@@ -1,11 +1,32 @@
-# Test sonuçları
+# Test sonuçları — canlı Monad ana ağ kopyası
 
-Bu dosya `forge test` çıktısıyla güncellenir (gerçek Monad ana ağ durumuna karşı fork).
+19 Aralık 2026, Windows makinede forge 1.11.0 ile, `--rpc-url https://rpc.monad.xyz` (o anki son blok, yaklaşık **132.117.000–132.119.071**). Gerçek Aave V3.7 Pool, aToken’lar ve Morpho Blue; Aave ya da Morpho için mock yok.
 
-```bash
-cd contracts
-MONAD_RPC=https://rpc.monad.xyz forge test -vv
-forge test --match-contract ValvaForkTest --gas-report
-```
+| Paket | Sonuç | Süre | Ham çıktı |
+|---|---|---|---|
+| `ValvaForkTest` (T1–T41 + ek testler) | **44 / 44 geçti** | 1012 sn | [`forge-test-fork.txt`](forge-test-fork.txt) |
+| `ValvaInvariantTest` (I1–I6) | **6 / 6 geçti** · 64 koşu, 2.048 çağrı, 0 revert | 203 sn | [`forge-test-invariant.txt`](forge-test-invariant.txt) |
+| `testFuzz_T32` (tur fiyatı kimsenin sınırını aşmaz) | 256 fuzz koşusu geçti | | |
+| Gaz raporu | | | [`gas-report.txt`](gas-report.txt) |
+| Kontrat boyutu | Valva runtime **23.872 B** (24.576 B sınırına 704 B) | | [`sizes.txt`](sizes.txt) |
 
-_Sonuçlar ilk tam koşudan sonra buraya eklenecek._
+Kabul kriterleri (§12): T1–T7, T9 ✅ · güvenlik testleri T18–T24 ✅, T33–T36 ✅ · invariant I1–I6 ✅ · Slither ✅ ([triage](slither.md)).
+
+## Gaz (Monad, gerçek Aave + Morpho)
+
+| İşlem | Gaz |
+|---|---|
+| Tek çift: `settle` + takas aynı işlemde | **1.719.030** |
+| `execute(roundId, 20)` (20 çift) | ~13,4–13,7M (30M blok sınırının altında; tur başına 20 çift güvenli) |
+| `settle` (50+50 defter, ön kontrol + fiyat) | ~7,3M |
+| `postAsk` / `postBid` | ~226k |
+| `cancelAsk` | ~107k (ortalama) |
+| `quote` (view) | ~0,45–0,64M |
+| Deploy | 5,35M |
+
+## Testler sırasında bulunan ve düzeltilen konular
+
+1. **syrupUSDC arz tavanı dolu.** Aave’nin syrupUSDC tavanı 75M; 19 Aralık’ta 74.999.999 dolu. Yeni test borçlusu teminat yatıramıyordu (`SupplyCapExceeded`). Testler ve demo kopyası tavanı yalnızca kopyada, Aave risk yöneticisi yetkisiyle kaldırıyor (`_liftCaps`). Valva’nın mantığı buna bağlı değil; ana ağdaki gerçek borçlular zaten pozisyonlu.
+2. **Aave yuvarlaması.** USDC yatıran Ayşe’nin aUSDC bakiyesi 1 wei eksik çıkabiliyor; Valva’nın ön kontrolü bunu doğru şekilde “bakiye yetersiz” sayıyor. Arayüz teklifi elde olan bakiyeyle açıyor. Değişken borç da 1–2 wei yukarı yuvarlanıyor: tam borç kadar verilen teklif 2 wei’ye kadar toz bırakır; borçtan büyük teklif borcu tamamen kapatır (T35), arayüz Burak’ın teklifini yukarı yuvarlar.
+3. **Kısmen dolmuş teklif, borç bittikten sonra** cezasız kapanır (22.2 #3).
+4. **forge 1.11** Monad fork’unu test içinden açmıyor; testler `--fork-url/--rpc-url` ile çalıştırılır.
