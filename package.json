@@ -1,0 +1,24 @@
+{
+  "name": "valva",
+  "private": true,
+  "description": "Valva — exit market for locked Aave lending positions on Monad",
+  "workspaces": ["web"],
+  "type": "module",
+  "scripts": {
+    "find-borrowers": "tsx scripts/find-borrowers.ts",
+    "setup-positions": "tsx scripts/setup-positions.ts",
+    "keeper": "tsx scripts/keeper.ts",
+    "toplu-tur": "tsx scripts/toplu-tur.ts",
+    "tenderly-setup": "tsx scripts/tenderly-setup.ts",
+    "gen-abi": "node tools/gen-abi.mjs",
+    "web": "npm --workspace web run dev",
+    "build": "npm --workspace web run build",
+    "typecheck": "tsc -p scripts/tsconfig.json --noEmit && npm --workspace web run typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3",
+    "viem": "^2.38.0"
+  }
+}

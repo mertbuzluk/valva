@@ -1,0 +1,116 @@
+"use client";
+import {
+  createPublicClient,
+  createWalletClient,
+  custom,
+  http,
+  type Hex,
+  type PublicClient,
+  type WalletClient,
+} from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { erc20Abi, valvaAbi } from "./abis";
+import { MONAD, marketByKey } from "./addresses";
+import { monadDemo } from "./networks";
+
+export type RuntimeConfig = {
+  demoRpc: string;
+  valva: Hex | null;
+  backend: string;
+  interactive: boolean;
+  explorer: string | null;
+  forkBlock: string | null;
+  mainnetValva: Hex | null;
+};
+
+let cfgPromise: Promise<RuntimeConfig> | null = null;
+export const getConfig = () => (cfgPromise ??= fetch("/api/config").then((r) => r.json()));
+
+const KEY = "valva.demoKey.v1";
+
+/// Throw-away browser wallet for the demo network only (22.5.2). Holds test funds on the copy.
+export function demoAccount() {
+  let pk = localStorage.getItem(KEY) as Hex | null;
+  if (!pk) {
+    pk = generatePrivateKey();
+    localStorage.setItem(KEY, pk);
+  }
+  return privateKeyToAccount(pk);
+}
+
+export function resetDemoAccount() {
+  localStorage.removeItem(KEY);
+}
+
+export function demoChain(rpc: string) {
+  return { ...monadDemo, rpcUrls: { default: { http: [rpc] } } } as typeof monadDemo;
+}
+
+export async function demoClients(): Promise<{ pub: PublicClient; wallet: WalletClient; cfg: RuntimeConfig }> {
+  const cfg = await getConfig();
+  const chain = demoChain(cfg.demoRpc);
+  const account = demoAccount();
+  return {
+    cfg,
+    pub: createPublicClient({ chain, transport: http(cfg.demoRpc) }) as PublicClient,
+    wallet: createWalletClient({ account, chain, transport: http(cfg.demoRpc) }),
+  };
+}
+
+/// MetaMask (or any injected wallet).
+export async function injectedWallet(): Promise<{ wallet: WalletClient; address: Hex }> {
+  const eth = (window as any).ethereum;
+  if (!eth) throw new Error("Tarayıcıda MetaMask bulunamadı.");
+  const wallet = createWalletClient({ transport: custom(eth) });
+  const [address] = await wallet.requestAddresses();
+  return { wallet, address };
+}
+
+export type Step = { label: string; hash?: Hex };
+
+/// Approve exactly what the order needs (never unlimited, 22.1/22.2 #11) and post it.
+export async function postOrder(opts: {
+  pub: PublicClient;
+  wallet: WalletClient;
+  valva: Hex;
+  side: "ask" | "bid";
+  marketKey: string;
+  amountUsdc: number;
+  bps: number;
+  onStep?: (s: Step) => void;
+}) {
+  const { pub, wallet, valva, side, bps } = opts;
+  const m = marketByKey(opts.marketKey);
+  const account = wallet.account!;
+  const amount = BigInt(Math.round(opts.amountUsdc * 1e6));
+  const chain = wallet.chain;
+  let approveAmt: bigint;
+  let token: Hex;
+  if (side === "ask") {
+    token = MONAD.aUsdc as Hex;
+    approveAmt = amount;
+  } else {
+    token = m.aToken;
+    const col = (await pub.readContract({ address: valva, abi: valvaAbi, functionName: "toCollateral", args: [m.asset, amount, BigInt(bps)] })) as bigint;
+    approveAmt = col + col / 1000n + 10n; // small buffer for price moves; still bounded by the order
+  }
+  opts.onStep?.({ label: `İzin: ${side === "ask" ? "aUSDC" : m.key} (sadece bu teklif kadar)` });
+  const h1 = await wallet.writeContract({ account, chain, address: token, abi: erc20Abi, functionName: "approve", args: [valva, approveAmt] });
+  await pub.waitForTransactionReceipt({ hash: h1 });
+  opts.onStep?.({ label: "İzin verildi", hash: h1 });
+  const dep = (await pub.readContract({ address: valva, abi: valvaAbi, functionName: "requiredDeposit", args: [amount] })) as bigint;
+  const block = await pub.getBlock();
+  const deadline = Number(block.timestamp) + 86_400;
+  const h2 = await wallet.writeContract({
+    account,
+    chain,
+    address: valva,
+    abi: valvaAbi,
+    functionName: side === "ask" ? "postAsk" : "postBid",
+    args: [m.asset, amount, bps, deadline],
+    value: dep,
+  });
+  await pub.waitForTransactionReceipt({ hash: h2 });
+  opts.onStep?.({ label: `Teklif verildi (${Number(dep) / 1e18} MON depozito)`, hash: h2 });
+  return h2;
+}
