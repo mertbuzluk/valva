@@ -1,6 +1,4 @@
-Compiling 1 files with Solc 0.8.28
-Solc 0.8.28 finished in 8.64s
-Compiler run successful!
+﻿No files changed, compilation skipped
 
 Ran 1 test for test/Valva.invariant.t.sol:ValvaInvariantTest
 [PASS]
@@ -16,81 +14,45 @@ ValvaInvariantTest invariants:
 ╭----------+----------------+-------+---------+----------╮
 | Contract | Selector       | Calls | Reverts | Discards |
 +========================================================+
-| Handler  | cancel         | 406   | 0       | 0        |
+| Handler  | cancel         | 387   | 0       | 0        |
 |----------+----------------+-------+---------+----------|
-| Handler  | postAsk        | 423   | 0       | 0        |
+| Handler  | postAsk        | 397   | 0       | 0        |
 |----------+----------------+-------+---------+----------|
-| Handler  | postBid        | 394   | 0       | 0        |
+| Handler  | postBid        | 458   | 0       | 0        |
 |----------+----------------+-------+---------+----------|
-| Handler  | settle         | 421   | 0       | 0        |
+| Handler  | settle         | 426   | 0       | 0        |
 |----------+----------------+-------+---------+----------|
-| Handler  | toggleApproval | 404   | 0       | 0        |
+| Handler  | toggleApproval | 380   | 0       | 0        |
 ╰----------+----------------+-------+---------+----------╯
 
 Logs:
-  Bound result 1902000001
-  Bound result 9564
-  Bound result 110275781
-  Bound result 10265
-  Bound result 1900000145
-  Bound result 9681
-  Bound result 1586982824
-  Bound result 10205
-  Bound result 516612244
-  Bound result 10142
-  Bound result 1900000101
-  Bound result 9809
-  Bound result 1901000001
-  Bound result 9989
-  Bound result 1349436335
-  Bound result 9560
-  Bound result 1900016844
-  Bound result 10110
-  Bound result 278248263
-  Bound result 9946
-  Bound result 711455738
+  Bound result 1900009501
   Bound result 10000
-  Bound result 1900003656
-  Bound result 9490
-  Bound result 1586982822
-  Bound result 9958
-  Bound result 720767943
-  Bound result 9599
-  Bound result 395816304
-  Bound result 9715
-  Bound result 593690845
-  Bound result 9955
-  Bound result 1900000008
-  Bound result 10153
   Bound result 373684211
-  Bound result 10060
-  Bound result 1284210804
-  Bound result 10066
-  Bound result 1900010001
-  Bound result 10000
-  Bound result 299999997
-  Bound result 9493
-  Bound result 721736272
-  Bound result 10060
-  Bound result 861900123
-  Bound result 10350
-  Bound result 1900000026
-  Bound result 10000
-  Bound result 1900000051
-  Bound result 9965
-  Bound result 1086784670
-  Bound result 9861
+  Bound result 9849
+  Bound result 1586982822
+  Bound result 9560
+  Bound result 1973286103
+  Bound result 10466
+  Bound result 1901000001
+  Bound result 9934
+  Bound result 100000000
+  Bound result 9512
+  Bound result 516612244
+  Bound result 10265
   Bound result 1099999999
-  Bound result 10011
-  Bound result 721736272
-  Bound result 9501
-  Bound result 1900010501
-  Bound result 9809
-  Bound result 843509383
-  Bound result 9927
-  Bound result 1900001324
-  Bound result 9871
+  Bound result 9729
+  Bound result 1900000026
+  Bound result 10008
+  Bound result 1900000144
+  Bound result 9750
+  Bound result 1900000006
+  Bound result 10000
+  Bound result 1586982823
+  Bound result 9715
+  Bound result 1900009001
+  Bound result 9522
 
-Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 203.04s (170.54s CPU time)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 515.60s (384.81s CPU time)
 
-Ran 1 test suite in 203.07s (203.04s CPU time): 1 tests passed, 0 failed, 0 skipped (1 total tests)
+Ran 1 test suite in 515.61s (515.60s CPU time): 1 tests passed, 0 failed, 0 skipped (1 total tests)

@@ -4,7 +4,7 @@
 
 Aave'de parasını çekemeyen yatırımcı ile borcunu kapatmak isteyen borçluyu **Monad'da tek işlemde** buluşturan, izin gerektirmeyen bir çıkış pazarı. Aave'de hiçbir değişiklik gerekmez, kimse kimseye para emanet etmez, kasadaki nakde dokunulmaz.
 
-`Monad ana ağı (chain 143)` · `Aave V3.7` · `Morpho Blue` · `Solidity / Foundry` · `Next.js` · **44/44 test gerçek Monad ana ağ kopyasında geçti**
+`Monad ana ağı (chain 143)` · `Aave V3.7` · `Morpho Blue` · `Solidity / Foundry` · `Next.js` · **61 test gerçek Monad ana ağ kopyasında geçti**
 
 ---
 
@@ -17,7 +17,7 @@ Aave'de parasını çekemeyen yatırımcı ile borcunu kapatmak isteyen borçluy
 | **Valva ne yapıyor?** | İkisini eşleştiriyor: Burak'ın borcu Ayşe'nin alacağıyla kapanıyor, Ayşe karşılığında Burak'ın teminatını alıyor. Tek işlem, ya hep ya hiç. |
 | **Kim ne kazanıyor?** | Ayşe zararına satmadan, sıra beklemeden çıkıyor. Burak teminatını borsada zararına satmadan borcunu kapatıyor. Havuz boşalmıyor. |
 | **Neden yeni?** | Bugün piyasada **dolar varlıkları için, aracı kasa olmadan, mevcut Aave pozisyonlarını doğrudan eşleştiren** bir pazar yok. Ayrıntı: [Bu daha önce yapılmadı mı?](#4-bu-daha-önce-yapılmadı-mı) |
-| **Çalışıyor mu?** | Evet. Gerçek Aave ve gerçek Morpho üzerinde, sahte kontrat (mock) olmadan: **44/44 fork testi, 6/6 invariant, 256 fuzz koşusu**, Slither'da kritik/yüksek bulgu yok. |
+| **Çalışıyor mu?** | Evet. Gerçek Aave ve gerçek Morpho üzerinde, sahte kontrat olmadan: **49/49 eşleştirme testi, 6/6 nakit kapısı testi, 6/6 invariant**, fuzz testleri. Slither uyarıları tek tek incelendi, gerçek açık yok. |
 
 ---
 
@@ -99,6 +99,21 @@ Sıra bilinçli olarak sabittir: borç kapanmadan teminat alınamaz (Aave'nin ke
 
 ---
 
+### Hemen nakit lazımsa: nakit kapısı (ValvaCash)
+
+Valva'nın ana yolu Ayşe'yi **zararsız** çıkarır: alacağı karşılığında dolar bazlı bir varlık (syrupUSDC / USDe) alır. Ama bazı yatırımcıların bugün **USDC** ihtiyacı vardır. Onlar için yanında ikinci bir kapı var:
+
+1. Elinde USDC olan herkes kalıcı bir alış teklifi koyar: "Aave alacağını (aUSDC) %99,2'den alırım."
+2. Ayşe en iyi teklife **anında** satar. Tek işlemde aUSDC alıcıya, USDC Ayşe'ye geçer (%0,1 ücret).
+3. Alıcı neden alır? Kriz anında havuzun faizi çok yüksektir ve alıcı bu faizi kazanır. Kasa dolunca da alacağını **tam değerinden** çeker. %0,8'lik indirim de onun kârıdır.
+
+Burada da para emanet tutulmaz. İki taraf sadece izin verir, kontratta hiçbir şey kalmaz. Fiyat kaynağı gerekmez, çünkü aUSDC Aave içinde 1:1 USDC'dir. Ayşe kendi en düşük fiyatını yazar; alıcı teklifini onun altına çekerse satış hiç gerçekleşmez. Kontrat: [`contracts/src/ValvaCash.sol`](contracts/src/ValvaCash.sol).
+
+| Ayşe'nin ihtiyacı | Kapı | Ne alır |
+|---|---|---|
+| Zarar etmeden riskli havuzdan çıkmak | Valva turu | syrupUSDC / USDe (değerini korur, faiz getirir) |
+| Bugün nakit | Nakit kapısı | USDC, alıcının fiyatından (ör. %99,2), anında |
+
 ## 4. Bu daha önce yapılmadı mı?
 
 Kısa cevap: **Bu problemin parçalarına dokunan çözümler var, ama hiçbiri Valva'nın yaptığını yapmıyor.** Valva yeni bir borç ürünü değil; mevcut Aave pozisyonları için bir **çıkış pazarı**.
@@ -128,7 +143,7 @@ Kısa cevap: **Bu problemin parçalarına dokunan çözümler var, ama hiçbiri 
 Çünkü alternatifi belirsiz süre beklemek ya da alacağını indirimle satmak. Valva'da teklifini kendisi belirler (ör. "en az %99,5 değerinde teminat"), bu sınırın altında asla dolmaz. Teminat olarak syrupUSDC veya USDe alır; bunlar dolar bazlı, faiz getiren varlıklar.
 
 **Ayşe nakit yerine teminat alıyor, bu sorun değil mi?**
-Ayşe'nin aldığı syrupUSDC ve USDe dolar bazlı, faiz getiren varlıklardır; elinde tutup getiri kazanmaya devam edebilir. Hangi teminatı ve hangi fiyatı kabul edeceğine kendisi karar verir. Kasa kilitliyken "hiç çıkamamak" yerine değeri korunan bir varlığa anında geçmek demektir.
+Ayşe'nin aldığı syrupUSDC ve USDe dolar bazlı, faiz getiren varlıklardır; elinde tutup getiri kazanmaya devam edebilir. Hangi teminatı ve hangi fiyatı kabul edeceğine kendisi karar verir. Kasa kilitliyken "hiç çıkamamak" yerine değeri korunan bir varlığa anında geçmek demektir. Ayşe'ye giden her zaman varlığın kendisidir, başka bir kasada kilitli bir makbuz değil: teminat kasasında o an nakit yoksa takas cezasız bekler. syrupUSDC'yi USDC'ye çevirmek Maple sırası gerektirebilir; **hemen USDC isteyen Ayşe için [nakit kapısı](#hemen-nakit-lazımsa-nakit-kapısı-valvacash) var**: USDC'si olan bir alıcı alacağını anında satın alır.
 
 **Burak neden kullansın?**
 Havuz dolunca borç faizi yükselir, Burak borcunu kapatmak ister. Bugün bunun için teminatını borsada satması gerekir (kayma + ücret). Valva'da teminatı doğrudan Ayşe'ye geçer, borsaya hiç uğramaz.
@@ -145,7 +160,7 @@ Krizde "herkes" çıkmak istemez; **yatırımcılar** çıkmak ister, **borçlul
 Fiyat, Aave'nin kendi fiyat kaynağına (AaveOracle) göre yüzde olarak verilir; syrupUSDC'nin kaynağı Maple'daki iç değeri izler, borsada alım satımla oynatılamaz. Tur fiyatı %95–%105 aralığına sınırlı. Aave fiyatı ile ikinci bir kaynak arasında %1'den fazla fark 10 blok sürerse **devre kesici** pazarı bekletir.
 
 **Valva paramı tutuyor mu? Kaçarsa?**
-Hayır. Teklif verirken para Valva'ya gitmez, cüzdanınızda kalır. Kontrat güncellenemez, yöneticinin parayı çekecek bir fonksiyonu yok. İptal ve depozito iadesi her zaman açık (I5 invariantı).
+Hayır. Teklif verirken para Valva'ya gitmez, cüzdanınızda kalır. Kontrat güncellenemez, yöneticinin parayı çekecek bir fonksiyonu yok. Tura girmemiş bir teklif her an iptal edilir; tura girmişse tur bitince iptal edilir, takası (`execute`) herkes çağırabildiği için gerekirse turu kullanıcı kendisi bitirir. Depozito iadesi her zaman açık (I5 invariantı).
 
 **Biri sahte teklif verip turu bozarsa?**
 Fiyat hesaplanmadan önce her teklif kontrol edilir (izin, bakiye, borç, süre, teklif yaşı). Geçersiz teklif fiyatı kaydıramaz, depozitosu **zarar gören karşı tarafa** verilir. Takas sırasında bir çift bozulursa sadece o çift geri alınır, diğerleri devam eder.
@@ -160,13 +175,13 @@ Hayır. Valva, Aave'nin herkese açık fonksiyonlarını (`repay`, `withdraw`, a
 Alacak, borç ve teminat zaten zincirde, Aave'nin içinde. "Ya hepsi ya hiçbiri" garantisi ancak tek bir zincir işlemiyle verilebilir; merkezi bir aracı önce iki tarafın parasını emanet almak zorunda kalırdı. Problem bugün Monad'daki gerçek Aave havuzunda yaşanıyor ve Monad'ın hızı kriz anında sık turlarla çok sayıda kişiyi saniyeler içinde eşleştirmeyi mümkün kılıyor.
 
 **Gelir modeli ne?**
-Eşleşen tutarın **binde 1'i** (%0,1). Bunun %20'si turu çalıştıran keeper'a (turları herkes çalıştırabilir), %80'i hazineye. Token yok. Ayşe için %23 kayba, Burak için borsa kaymasına karşı çok küçük bir maliyet.
+Takas edilen teminatın **binde 1'i** (%0,1); Ayşe'nin kendi belirlediği alt sınır bu ücret düşüldükten sonra korunur. Bunun %20'si turu çalıştıran keeper'a (turları herkes çalıştırabilir), %80'i hazineye. Token yok. Ayşe için %23 kayba, Burak için borsa kaymasına karşı çok küçük bir maliyet.
 
 **Ölçeklenir mi?**
 Pazar başına 50 alış + 50 satış teklifi + 50 kişilik bekleme listesi. Bir tur 20'şer çiftlik gruplarla yürür; 20 çift ~13,5M gaz (Monad blok sınırının altında). TOPLU TUR demosu 50 yatırımcı + 50 borçluyu tek turda eşleştiriyor; borçlular ana ağdaki **gerçek** Aave borçluları.
 
 **Gerçekten çalışıyor mu, yoksa sunum mu?**
-Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor: gerçek Aave Pool, gerçek aToken'lar, gerçek Morpho. Aave veya Morpho için tek bir sahte kontrat yok. Sonuçlar ve ham çıktılar repoda: [`docs/test-results.md`](docs/test-results.md).
+Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor: gerçek Aave Pool, gerçek aToken'lar, gerçek Morpho. Aave veya Morpho için tek bir sahte kontrat yok. Sadece üç uç durum testi (T43, T44, T46), gerçek ağda o an olmayan bir durumu kurmak için tek bir okuma değerini `vm.mockCall` ile değiştirir (teminat kasasında nakit yok, fiyat düştü, Morpho'da az USDC var). Sonuçlar ve ham çıktılar repoda: [`docs/test-results.md`](docs/test-results.md).
 
 ---
 
@@ -176,19 +191,20 @@ Testlerin hepsi o anki **gerçek Monad ana ağ durumunun kopyasında** koşuyor:
 
 | Ne | Sonuç | Kaynak |
 |---|---|---|
-| Fork testleri (T1–T41 + ek) | **44 / 44 geçti** | [`forge-test-fork.txt`](docs/forge-test-fork.txt) |
+| Eşleştirme fork testleri (T1–T46 + ek) | **49 / 49 geçti** | [`forge-test-fork.txt`](docs/forge-test-fork.txt) |
+| Nakit kapısı fork testleri (C1–C6, C6 fuzz) | **6 / 6 geçti** | [`forge-test-cash.txt`](docs/forge-test-cash.txt) |
 | Invariant testleri (I1–I6) | **6 / 6 geçti** · 64 koşu, 2.048 çağrı, 0 revert | [`forge-test-invariant.txt`](docs/forge-test-invariant.txt) |
 | Fuzz: tur fiyatı kimsenin sınırını aşmaz | 256 koşu geçti | `testFuzz_T32` |
-| Slither statik analiz | Kritik / yüksek gerçek bulgu yok | [`docs/slither.md`](docs/slither.md) |
+| Slither statik analiz | Her uyarı incelendi; yüksek seviye uyarılar bilinçli tasarım veya yanlış alarm, gerçek açık yok | [`docs/slither.md`](docs/slither.md) |
 | Ön doğrulama: gerçek Aave ile adım adım takas | Geçti | [`docs/preflight.md`](docs/preflight.md) |
-| Gaz: tek çift (fiyat + takas aynı işlemde) | 1.719.030 | [`gas-report.txt`](docs/gas-report.txt) |
-| Gaz: 20 çiftlik grup | ~13,5M | [`gas-report.txt`](docs/gas-report.txt) |
-| Kontrat boyutu | 23.872 B (24.576 B sınırının altında) | [`sizes.txt`](docs/sizes.txt) |
+| Gaz: tek çift (fiyat + takas aynı işlemde) | 1.725.894 | [`gas-report.txt`](docs/gas-report.txt) |
+| Gaz: 20 çiftlik grup | ~13,5M (toplu tur ölçümü) | [`test-results.md`](docs/test-results.md) |
+| Kontrat boyutu | Valva 24.142 B, ValvaCash 3.469 B (24.576 B sınırının altında) | [`sizes.txt`](docs/sizes.txt) |
 
 **Invariant'lar (her durumda doğru kalması gerekenler):**
 I1 tur sonunda kontratta para kalmaz (ücret hariç) · I2 kimse kendi sınırından kötü fiyat almaz · I3 teklif miktarından fazla dolmaz · I4 giren = çıkan + ücret · I5 herkes her zaman iptal edip depozitosunu çekebilir · I6 eşleşmeyen kullanıcının bakiyesi değişmez.
 
-**Test edilen senaryolardan bazıları:** tam ve kısmi dolum, çok çiftli tur, fiyatın herkesin sınırında kalması, sahte teklif ve ceza, takas sırasında izni geri çekme, bir çiftin bozulmasının diğerlerini etkilememesi, geri çağrının dışarıdan tetiklenememesi, kendi kendine eşleşme engeli, %100 dolu havuzda takas, devre kesici, Aave rezervi durdurulmuşken tur, bekleme listesi, son geçerlilik zamanı, borçtan büyük teklif. Tam liste: [`contracts/test/Valva.fork.t.sol`](contracts/test/Valva.fork.t.sol).
+**Test edilen senaryolardan bazıları:** tam ve kısmi dolum, çok çiftli tur, fiyatın herkesin sınırında kalması, sahte teklif ve ceza, takas sırasında izni geri çekme, bir çiftin bozulmasının diğerlerini etkilememesi, geri çağrının dışarıdan tetiklenememesi, kendi kendine eşleşme engeli, %100 dolu havuzda takas, devre kesici, Aave rezervi durdurulmuşken tur, bekleme listesi, son geçerlilik zamanı, borçtan büyük teklif, tam tutar kadar izinle kısmi dolumda ceza olmaması (T42), teminat kasasında nakit yokken çiftin cezasız beklemesi (T43), tasfiye edilebilir borçlunun teklifinin cezasız kapanması (T44), aynı bakiyeyle iki pazarda çift teklif verilememesi (T45), Morpho'da az USDC varken takasın parçalarla sürmesi (T46). Nakit kapısı: %100 dolu havuzda anında USDC'ye çıkış, en düşük fiyat koruması, iznini geri çeken alıcının atlanması, ödeme fuzz testi (C1–C6). Tam liste: [`contracts/test/Valva.fork.t.sol`](contracts/test/Valva.fork.t.sol), [`contracts/test/ValvaCash.fork.t.sol`](contracts/test/ValvaCash.fork.t.sol).
 
 ## 7. Nasıl denenir
 
@@ -208,7 +224,7 @@ forge test --fork-url https://rpc.monad.xyz --match-test test_T1_singleSwap -vv
 
 Bu test gerçek Monad Aave havuzunun o anki kopyasında Ayşe ile Burak'ı eşleştirir ve takası yapar. `[PASS]` görmeniz yeterli.
 
-**B) Tüm testler (~15–20 dakika, herkese açık RPC hızına bağlı)**
+**B) Tüm testler (~30–35 dakika, herkese açık RPC hızına bağlı)**
 
 ```bash
 cd contracts && forge test --fork-url https://rpc.monad.xyz -vv
@@ -245,6 +261,11 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 | Devre kesici + Aave rezerv kontrolü | Bozuk fiyatla ya da durdurulmuş Aave'de takas |
 | Kontrat güncellenemez, yönetici para çekemez, hazine `immutable` | Yönetici kaynaklı fon kaybı |
 | Pull ödemeler (`withdrawDeposit`, `claimFee`) | Bir kullanıcının turu kilitlemesi |
+| Anlık borç, Morpho'daki boş USDC kadar parçalarla alınır; her çift borcu aynı işlemde geri verdiği için aynı USDC çift çift yeniden kullanılır | Morpho'da az USDC varken takasın tamamen durması |
+| Ayşe her zaman teminatın **kendisini** alır; teminat kasasında nakit yoksa çift cezasız bekler | Ayşe'nin bir kilitli kasadan çıkıp başka bir kilitli kasaya girmesi |
+| Tasfiye edilebilir durumdaki borçlunun teklifi cezasız kapanır | Takas edilemeyen bir teklifin her turda defteri tıkaması |
+| Aave'nin birkaç wei'lik yuvarlaması ceza sayılmaz | İzni tam tutar kadar veren dürüst kullanıcının cezalanması |
+| Ön kontrol, kullanıcının bakiyesini **bütün açık satış tekliflerinin toplamıyla** karşılaştırır | Aynı 1.000 aUSDC ile iki pazarda iki teklif verip fiyatı şişirmek |
 | Arayüz asla sınırsız izin istemez; yapay zeka anahtarı sadece sunucuda | Cüzdan ve anahtar sızıntısı |
 
 **Uç durumlar da düşünüldü:** wash trading kârsızdır (%0,1 ücret ödenir, sadece %20'si keeper'a döner). Herhangi bir sebeple sistem durdurulsa bile fonlar zaten kullanıcıların cüzdanındadır; Valva'da kilitli para yoktur.
@@ -254,6 +275,7 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 | Katman | Ne yapar | Kod |
 |---|---|---|
 | **VALVA** | Eşleştirme kontratı: defter, ön kontrol, tek fiyat, anlık borçla takas | [`contracts/src/Valva.sol`](contracts/src/Valva.sol) |
+| **NAKİT KAPISI** | aUSDC'yi USDC alıcısına anında satma (ValvaCash) | [`contracts/src/ValvaCash.sol`](contracts/src/ValvaCash.sol) |
 | **RADAR** | Monad Aave USDC havuzunun gerçek durumu + Valva defteri ve turları | [`web/app/radar`](web/app/radar/page.tsx) |
 | **TOPLU TUR** | 50 yatırımcı + 50 gerçek Aave borçlusu tek turda | [`scripts/toplu-tur.ts`](scripts/toplu-tur.ts), [`web/app/tur`](web/app/tur/page.tsx) |
 | **ASİSTAN** | Pozisyonu zincirden okuyup sade Türkçeyle anlatır; rakamları kod hesaplar | [`web/app/api/asistan`](web/app/api/asistan/route.ts) |
@@ -298,7 +320,6 @@ Monad ana ağı (chain 143). Aave adresleri Aave'nin resmi adres defterinden (Aa
 
 **Sonraki adımlar:**
 - **Faiz avcısı:** borcu olmayan syrupUSDC/USDe sahipleri, havuz doluyken yüksek faiz kazanmak için Ayşe'nin alacağını alır. Böylece Ayşe'nin karşısına borçluların yanında ikinci bir alıcı grubu gelir.
-- **Yedek anlık borç:** Morpho'nun yanında Aave'nin `flashLoanSimple`'ı.
 - **Yeni pazarlar:** sUSDe teminatı, USDT0 borcu; Aave V4 geldiğinde V4 desteği.
 
 ---

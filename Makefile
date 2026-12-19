@@ -40,7 +40,7 @@ deploy-local:
 	@echo "Valva: $$(node -p 'require("./deployments/local.json").valva')"
 
 positions:
-	DEMO_BACKEND=anvil DEMO_ADMIN_RPC=$(FORK_RPC) DEPLOY_NAME=local npx tsx scripts/setup-positions.ts --ayse 6 --burak 6
+	DEMO_BACKEND=anvil DEMO_ADMIN_RPC=$(FORK_RPC) DEPLOY_NAME=local CASH_ADDRESS=$$(node -p 'require("./deployments/local.json").cash') npx tsx scripts/setup-positions.ts --ayse 6 --burak 6
 
 toplu-tur:
 	DEMO_BACKEND=anvil DEMO_ADMIN_RPC=$(FORK_RPC) DEPLOY_NAME=local npx tsx scripts/toplu-tur.ts --n 50
@@ -52,6 +52,7 @@ web:
 	@echo "RADAR: http://localhost:3000/radar"
 	cd web && DEMO_BACKEND=anvil DEMO_ADMIN_RPC=$(FORK_RPC) NEXT_PUBLIC_DEMO_RPC=$(FORK_RPC) \
 		NEXT_PUBLIC_VALVA_ADDRESS=$$(node -p 'require("../deployments/local.json").valva') \
+		NEXT_PUBLIC_CASH_ADDRESS=$$(node -p 'require("../deployments/local.json").cash') \
 		MONAD_RPC=$(MONAD_RPC) npx next dev
 
 slither:

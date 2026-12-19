@@ -2,6 +2,7 @@ import "server-only";
 import { decodeEventLog, parseUnits, type Hex } from "viem";
 import { valvaAbi } from "./abis";
 import { marketByKey } from "./addresses";
+import { openInterest } from "./valva-read";
 import { AYSE_BOT_BASE, BURAK_BOT_BASE, botAddress, type Demo } from "./demo-core";
 
 const MIN_SIDE_USDC = 3_000;
@@ -10,7 +11,7 @@ const BOT_ORDER = 2_000;
 /// Keeps both sides of the book stocked so a visitor never sees "no match" (22.5.2).
 export async function ensureBots(d: Demo, marketKey = "syrupUSDC") {
   const m = marketByKey(marketKey);
-  const [asks, bids] = (await d.client.readContract({ address: d.valva, abi: valvaAbi, functionName: "openInterest", args: [m.asset] })) as readonly [bigint, bigint];
+  const [asks, bids] = await openInterest(d.client as any, d.valva, m.asset as Hex);
   const next = Number(await d.client.readContract({ address: d.valva, abi: valvaAbi, functionName: "nextOrderId" }));
   const added: string[] = [];
   const amt = parseUnits(String(BOT_ORDER), 6);

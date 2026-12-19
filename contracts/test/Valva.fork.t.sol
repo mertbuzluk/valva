@@ -46,7 +46,8 @@ contract ValvaHarness is Valva {
 contract ValvaForkTest is ValvaBase {
     /// Aave rounds variable debt up, so a borrower who borrowed exactly X owes X + 1–2 wei. A bid of exactly X
     /// therefore leaves at most 2 wei (0.000002 USDC). A bid at or above the current debt closes it fully (T35).
-    uint256 internal constant DEBT_DUST = 2;
+    // Aave rounds variable debt up (up to 2 wei) and an exact approval trades 1 wei less (T42).
+    uint256 internal constant DEBT_DUST = 4;
     // =========================================================================================
     // Core (T1–T12)
     // =========================================================================================
@@ -800,5 +801,108 @@ contract ValvaForkTest is ValvaBase {
     function _copy(Valva.Cand[] memory c) internal pure returns (Valva.Cand[] memory d) {
         d = new Valva.Cand[](c.length);
         for (uint256 i; i < c.length; ++i) d[i] = Valva.Cand(c[i].id, c[i].owner, c[i].limit, c[i].amount);
+    }
+
+    // =========================================================================================
+    // Collateral hardening (T42–T44)
+    // =========================================================================================
+
+    /// T42: Aave spends 1 wei more allowance than it moves on some aToken transfers. An honest Ayşe who
+    ///      approved exactly her order is never slashed across partial fills; she trades a few wei less.
+    function test_T42_exactApprovalPartialFillsNoSlash() public {
+        address ayse = _ayse("ayse", 900e6); // approves exactly 900e6
+        address b1 = _burak("b1", 700e6);
+        address b2 = _burak("b2", 200e6);
+        uint256 id = _ask(ayse, 900e6, 9850);
+        _bid(b1, 700e6, 9950);
+        _settle();
+        _bid(b2, 200e6, 9950);
+        vm.roll(block.number + 1);
+        vm.prank(keeper);
+        valva.settle(M.SYRUP_USDC);
+        assertFalse(_active(id), "ask done");
+        // Closed orders get their own deposit back; a slash would have paid someone else on top.
+        assertEq(valva.credits(b1), valva.requiredDeposit(700e6), "b1 only own deposit");
+        assertEq(valva.credits(b2), valva.requiredDeposit(200e6), "b2 only own deposit");
+        assertGt(valva.credits(ayse), 0, "ayse deposit refunded, not slashed");
+        assertLe(debtUsdc.balanceOf(b2), DEBT_DUST, "b2 closed");
+        assertLe(aUsdc.balanceOf(ayse), 4, "ayse fully out");
+    }
+
+    /// T43: Ayşe always receives the collateral asset itself. If that reserve has no cash, the pair is
+    ///      skipped without penalty and both orders stay for a later round.
+    function test_T43_noCashNoReceiptSkipsPair() public {
+        address ayse = _ayse("ayse", 1000e6);
+        address burak = _burak("burak", 1000e6);
+        uint256 a = _ask(ayse, 1000e6, 9850);
+        uint256 b = _bid(burak, 1000e6, 9950);
+        vm.mockCall(M.SYRUP_USDC, abi.encodeWithSelector(IERC20.balanceOf.selector, M.A_SYRUP_USDC), abi.encode(uint256(0)));
+        _settle();
+        assertTrue(_active(a) && _active(b), "both orders stay");
+        assertGt(debtUsdc.balanceOf(burak), 999e6, "nothing swapped");
+        assertEq(aSyrup.balanceOf(ayse), 0, "no receipt handed out");
+        assertEq(valva.credits(ayse) + valva.credits(burak) + valva.credits(treasury), 0, "no penalty");
+        vm.clearMockedCalls();
+        _settle();
+        assertLe(debtUsdc.balanceOf(burak), DEBT_DUST, "swapped once cash is back");
+        assertGt(syrup.balanceOf(ayse), 0, "ayse got syrupUSDC itself");
+    }
+
+    /// T44: a liquidatable Burak cannot release collateral on a partial fill. His bid leaves the book
+    ///      without penalty instead of taking the best slot every round; Ayşe's order stays.
+    function test_T44_liquidatableBidClosesNoPenalty() public {
+        address ayse = _ayse("ayse", 500e6);
+        address burak = _burak("burak", 1000e6);
+        uint256 a = _ask(ayse, 500e6, 9850);
+        uint256 b = _bid(burak, 1000e6, 9950);
+        uint256 p = oracle.getAssetPrice(M.SYRUP_USDC);
+        vm.mockCall(M.AAVE_ORACLE, abi.encodeWithSelector(IAaveOracle.getAssetPrice.selector, M.SYRUP_USDC), abi.encode(p * 78 / 100));
+        (,,,,, uint256 hf) = pool.getUserAccountData(burak);
+        assertLt(hf, 1e18, "setup: burak liquidatable");
+        _settle();
+        assertFalse(_active(b), "bid closed");
+        assertTrue(_active(a), "ask stays");
+        assertEq(valva.credits(ayse) + valva.credits(treasury), 0, "no slash");
+        assertGt(valva.credits(burak), 0, "burak deposit refunded");
+        assertGt(debtUsdc.balanceOf(burak), 999e6, "nothing swapped");
+    }
+
+    /// T45: one 1.000 aUSDC cannot back two asks in two markets. The pre-check compares the owner's
+    ///      balance with all open asks, so the double-booked ask leaves before any price is computed.
+    function test_T45_noDoubleBookingAcrossMarkets() public {
+        address ayse = _ayse("ayse", 1000e6);
+        vm.prank(ayse);
+        aUsdc.approve(address(valva), 2000e6);
+        uint256 s1 = _ask(ayse, 1000e6, 9850);
+        uint256 dep = valva.requiredDeposit(1000e6);
+        vm.prank(ayse);
+        uint256 e1 = valva.postAsk{value: dep}(M.USDE, 1000e6, 9850, deadline);
+        assertEq(valva.askOpen(ayse), 2000e6);
+        address burak = _burak("burak", 1000e6);
+        _bid(burak, 1000e6, 9950);
+        _settle();
+        assertFalse(_active(s1), "over-committed ask removed before pricing");
+        assertGt(debtUsdc.balanceOf(burak), 999e6, "it never traded");
+        assertEq(valva.credits(burak), dep, "the slashed deposit went to the injured bid");
+        assertTrue(_active(e1), "the remaining ask is fully backed again");
+        assertEq(valva.askOpen(ayse), 1000e6);
+    }
+
+    /// T46: Morpho holds less idle USDC than the pair needs. The pair fills up to that liquidity instead of
+    ///      failing; the rest stays on the book and fills when liquidity is back.
+    function test_T46_morphoLiquidityCapsPair() public {
+        address ayse = _ayse("ayse", 1000e6);
+        address burak = _burak("burak", 1000e6);
+        uint256 a = _ask(ayse, 1000e6, 9850);
+        uint256 b = _bid(burak, 1000e6, 9950);
+        vm.mockCall(M.USDC, abi.encodeWithSelector(IERC20.balanceOf.selector, M.MORPHO), abi.encode(uint256(300e6)));
+        _settle();
+        assertApproxEqAbs(debtUsdc.balanceOf(burak), 700e6, DEBT_DUST, "300 USDC closed");
+        assertTrue(_active(a) && _active(b), "rest waits");
+        assertEq(valva.credits(ayse) + valva.credits(burak) + valva.credits(treasury), 0, "no penalty");
+        vm.clearMockedCalls();
+        _settle();
+        // Interest accrued between the two rounds adds a few wei above the 700 left on the bid.
+        assertLe(debtUsdc.balanceOf(burak), 10, "rest filled");
     }
 }

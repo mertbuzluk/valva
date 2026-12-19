@@ -10,6 +10,7 @@ export async function GET() {
   return json({
     demoRpc: c.publicRpc,
     valva: c.valva || null,
+    cash: c.cash || null,
     backend: c.backend,
     interactive: Boolean(c.valva && hasAdmin),
     explorer: process.env.NEXT_PUBLIC_DEMO_EXPLORER || null,

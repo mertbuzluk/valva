@@ -1,14 +1,15 @@
 # Test sonuçları — canlı Monad ana ağ kopyası
 
-19 Aralık 2026, Windows makinede forge 1.11.0 ile, `--rpc-url https://rpc.monad.xyz` (o anki son blok, yaklaşık **132.117.000–132.119.071**). Gerçek Aave V3.7 Pool, aToken’lar ve Morpho Blue; Aave ya da Morpho için mock yok.
+19 Aralık 2026, Windows makinede forge 1.11.0 ile, `--rpc-url https://rpc.monad.xyz` (o anki son blok, yaklaşık **132.117.000–132.119.071**). Gerçek Aave V3.7 Pool, aToken’lar ve Morpho Blue; Aave ya da Morpho için sahte kontrat yok; yalnızca T43, T44, T46 uç durumu kurmak için tek bir okuma değerini `vm.mockCall` ile değiştirir.
 
 | Paket | Sonuç | Süre | Ham çıktı |
 |---|---|---|---|
-| `ValvaForkTest` (T1–T41 + ek testler) | **44 / 44 geçti** | 1012 sn | [`forge-test-fork.txt`](forge-test-fork.txt) |
-| `ValvaInvariantTest` (I1–I6) | **6 / 6 geçti** · 64 koşu, 2.048 çağrı, 0 revert | 203 sn | [`forge-test-invariant.txt`](forge-test-invariant.txt) |
+| `ValvaForkTest` (T1–T46 + ek testler) | **49 / 49 geçti** | 1374 sn | [`forge-test-fork.txt`](forge-test-fork.txt) |
+| `ValvaCashForkTest` (nakit kapısı, C1–C6) | **6 / 6 geçti** (C6: 256 fuzz koşusu) | 116 sn | [`forge-test-cash.txt`](forge-test-cash.txt) |
+| `ValvaInvariantTest` (I1–I6) | **6 / 6 geçti** · 64 koşu, 2.048 çağrı, 0 revert | 516 sn | [`forge-test-invariant.txt`](forge-test-invariant.txt) |
 | `testFuzz_T32` (tur fiyatı kimsenin sınırını aşmaz) | 256 fuzz koşusu geçti | | |
 | Gaz raporu | | | [`gas-report.txt`](gas-report.txt) |
-| Kontrat boyutu | Valva runtime **23.872 B** (24.576 B sınırına 704 B) | | [`sizes.txt`](sizes.txt) |
+| Kontrat boyutu | Valva runtime **24.142 B** (24.576 B sınırına 434 B) · ValvaCash **3.469 B** | | [`sizes.txt`](sizes.txt) |
 
 Kabul kriterleri (§12): T1–T7, T9 ✅ · güvenlik testleri T18–T24 ✅, T33–T36 ✅ · invariant I1–I6 ✅ · Slither ✅ ([triage](slither.md)).
 
@@ -16,7 +17,7 @@ Kabul kriterleri (§12): T1–T7, T9 ✅ · güvenlik testleri T18–T24 ✅, T3
 
 | İşlem | Gaz |
 |---|---|
-| Tek çift: `settle` + takas aynı işlemde | **1.719.030** |
+| Tek çift: `settle` + takas aynı işlemde | **1.725.894** |
 | `execute(roundId, 20)` (20 çift) | ~13,4–13,7M (30M blok sınırının altında; tur başına 20 çift güvenli) |
 | `settle` (50+50 defter, ön kontrol + fiyat) | ~7,3M |
 | `postAsk` / `postBid` | ~226k |
