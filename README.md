@@ -75,6 +75,8 @@ cd contracts && forge test --fork-url https://rpc.monad.xyz -vv
 
 Testler **o anki gerçek Monad ana ağ durumuna karşı** koşar: gerçek Aave V3.7 Pool, gerçek aToken’lar, gerçek Morpho Blue. Kodda Aave ya da Morpho için sahte kontrat (mock) yoktur.
 
+> Not: 19 Aralık 2026 itibarıyla Aave’nin syrupUSDC arz tavanı (75M) ana ağda dolu. Testler ve demo kopyası, yeni sentetik borçlu açabilmek için **sadece kopyada** tavanı Aave risk yöneticisinin yapacağı şekilde kaldırır (`_liftCaps`, `Demo.liftCaps`). Valva’nın mantığı buna bağlı değildir; ana ağdaki gerçek borçlular zaten pozisyonludur. Yeni forge sürümleri Monad fork’unu test içinden açmadığı için `--fork-url` ile çalıştırın.
+
 Diğer komutlar: `make toplu-tur` (50+50 tur, sonucu `web/public/tur-replay.json`’a yazar), `make keeper`, `npm run find-borrowers`, `npm run tenderly-setup`.
 
 ### Demo ve gerçek ağ farkı

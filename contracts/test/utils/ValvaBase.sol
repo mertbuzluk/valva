@@ -18,6 +18,21 @@ contract TestFeed {
     }
 }
 
+interface IPoolAddressesProvider {
+    function getACLAdmin() external view returns (address);
+    function getACLManager() external view returns (address);
+    function getPoolConfigurator() external view returns (address);
+}
+
+interface IACLManager {
+    function addRiskAdmin(address admin) external;
+}
+
+interface IPoolConfigurator {
+    function setSupplyCap(address asset, uint256 newSupplyCap) external;
+    function setBorrowCap(address asset, uint256 newBorrowCap) external;
+}
+
 /// @notice Shared fork set-up: real Aave V3.7 + Morpho Blue on a copy of Monad mainnet. No mocks of Aave.
 abstract contract ValvaBase is Test {
     IPool internal pool = IPool(M.POOL);
@@ -42,13 +57,32 @@ abstract contract ValvaBase is Test {
     function setUp() public virtual {
         string memory rpc = vm.envOr("MONAD_RPC", string("https://rpc.monad.xyz"));
         uint256 forkBlock = vm.envOr("FORK_BLOCK", uint256(0));
-        if (forkBlock == 0) vm.createSelectFork(rpc);
-        else vm.createSelectFork(rpc, forkBlock);
+        // Newer forge refuses vm.createSelectFork for Monad from an Ethereum-configured EVM, so the
+        // preferred way is `forge test --fork-url <monad rpc>`; createSelectFork is the fallback.
+        if (block.chainid != M.CHAIN_ID) {
+            if (forkBlock == 0) vm.createSelectFork(rpc);
+            else vm.createSelectFork(rpc, forkBlock);
+        }
         require(block.chainid == M.CHAIN_ID, "not Monad mainnet");
+        _liftCaps();
 
         valva = _deploy(1);
         deadline = uint40(block.timestamp + 1 days);
         vm.deal(keeper, 100 ether);
+    }
+
+    /// @dev On 19 Dec 2026 the syrupUSDC supply cap (75M) is full, so new test borrowers could not supply
+    ///      collateral. Tests lift the caps the way Aave's risk admin would (ACL admin grants the role).
+    ///      This only changes caps on the local fork; Valva's logic is unaffected.
+    function _liftCaps() internal {
+        IPoolAddressesProvider ap = IPoolAddressesProvider(M.POOL_ADDRESSES_PROVIDER);
+        vm.prank(ap.getACLAdmin());
+        IACLManager(ap.getACLManager()).addRiskAdmin(address(this));
+        IPoolConfigurator cfg = IPoolConfigurator(ap.getPoolConfigurator());
+        cfg.setSupplyCap(M.SYRUP_USDC, 0);
+        cfg.setSupplyCap(M.USDE, 0);
+        cfg.setSupplyCap(M.USDC, 0);
+        cfg.setBorrowCap(M.USDC, 0);
     }
 
     function _deploy(uint256 minAge) internal returns (Valva v) {
@@ -96,10 +130,12 @@ abstract contract ValvaBase is Test {
     function _ayse(string memory name, uint256 amount) internal returns (address a) {
         a = makeAddr(name);
         vm.deal(a, 1000 ether);
-        _fund(M.USDC, a, amount);
+        // +2 wei: Aave's scaled-balance rounding can leave the aToken balance 1 wei below the supply.
+        uint256 supplyAmt = amount + 2;
+        _fund(M.USDC, a, supplyAmt);
         vm.startPrank(a);
-        usdc.approve(M.POOL, amount);
-        pool.supply(M.USDC, amount, a, 0);
+        usdc.approve(M.POOL, supplyAmt);
+        pool.supply(M.USDC, supplyAmt, a, 0);
         aUsdc.approve(address(valva), amount);
         vm.stopPrank();
     }
@@ -143,14 +179,17 @@ abstract contract ValvaBase is Test {
         vm.stopPrank();
     }
 
+    // Deposit is read before vm.prank: the prank must apply to postAsk/postBid, not to requiredDeposit.
     function _ask(address a, uint256 amount, uint16 minBps) internal returns (uint256) {
+        uint256 dep = valva.requiredDeposit(amount);
         vm.prank(a);
-        return valva.postAsk{value: valva.requiredDeposit(amount)}(M.SYRUP_USDC, uint128(amount), minBps, deadline);
+        return valva.postAsk{value: dep}(M.SYRUP_USDC, uint128(amount), minBps, deadline);
     }
 
     function _bid(address b, uint256 amount, uint16 maxBps) internal returns (uint256) {
+        uint256 dep = valva.requiredDeposit(amount);
         vm.prank(b);
-        return valva.postBid{value: valva.requiredDeposit(amount)}(M.SYRUP_USDC, uint128(amount), maxBps, deadline);
+        return valva.postBid{value: dep}(M.SYRUP_USDC, uint128(amount), maxBps, deadline);
     }
 
     function _settle() internal returns (uint256 id) {

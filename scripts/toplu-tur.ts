@@ -29,6 +29,7 @@ async function main() {
   const c = d.client;
   console.log(`TOPLU TUR: ${N}+${N} on ${d.cfg.backend}, Valva ${d.valva}`);
   const forkBlock = await c.getBlockNumber();
+  await d.liftCaps();
 
   // 1. Investors
   const people: Person[] = [];

@@ -62,7 +62,7 @@ contract ValvaForkTest is ValvaBase {
         assertGt(roundId, 0);
         (, uint256 price,,) = valva.getRound(roundId);
         assertEq(debtUsdc.balanceOf(burak), 0, "burak debt");
-        assertLe(aUsdc.balanceOf(ayse), 1, "ayse aUSDC");
+        assertLe(aUsdc.balanceOf(ayse), 3, "ayse aUSDC");
         uint256 got = syrup.balanceOf(ayse) + aSyrup.balanceOf(ayse);
         assertGe(got, valva.toCollateral(M.SYRUP_USDC, 1000e6, 9850), "ayse min");
         assertLe(aSyrupBefore - aSyrup.balanceOf(burak), valva.toCollateral(M.SYRUP_USDC, 1000e6, 9950) + 1, "burak max");
@@ -268,7 +268,7 @@ contract ValvaForkTest is ValvaBase {
         vm.mockCallRevert(M.A_SYRUP_USDC, abi.encodeWithSelector(IERC20.transferFrom.selector, b1), bytes("HF"));
         _settle();
         assertTrue(_active(d1), "b1 not punished, order open");
-        uint256 filled = (aUsdc.balanceOf(a1) <= 1 ? 1 : 0) + (aUsdc.balanceOf(a2) <= 1 ? 1 : 0);
+        uint256 filled = (aUsdc.balanceOf(a1) <= 3 ? 1 : 0) + (aUsdc.balanceOf(a2) <= 3 ? 1 : 0);
         assertEq(filled, 1, "exactly one ask filled");
         assertGt(debtUsdc.balanceOf(b1), 0);
         assertEq(debtUsdc.balanceOf(b2), 0);
@@ -512,10 +512,10 @@ contract ValvaForkTest is ValvaBase {
     /// T28: the same address on both sides never matches itself.
     function test_T28_noSelfMatch() public {
         address both = _burak("both", 1000e6);
-        _fund(M.USDC, both, 1000e6);
+        _fund(M.USDC, both, 1000e6 + 2);
         vm.startPrank(both);
-        usdc.approve(M.POOL, 1000e6);
-        pool.supply(M.USDC, 1000e6, both, 0);
+        usdc.approve(M.POOL, 1000e6 + 2);
+        pool.supply(M.USDC, 1000e6 + 2, both, 0);
         aUsdc.approve(address(valva), 1000e6);
         vm.stopPrank();
         _ask(both, 1000e6, 9850);
@@ -529,10 +529,10 @@ contract ValvaForkTest is ValvaBase {
     function test_T29_revertingReceiver() public {
         RevertingUser ru = new RevertingUser();
         vm.deal(address(ru), 10 ether);
-        _fund(M.USDC, address(ru), 1000e6);
+        _fund(M.USDC, address(ru), 1000e6 + 2);
         vm.startPrank(address(ru));
-        usdc.approve(M.POOL, 1000e6);
-        pool.supply(M.USDC, 1000e6, address(ru), 0);
+        usdc.approve(M.POOL, 1000e6 + 2);
+        pool.supply(M.USDC, 1000e6 + 2, address(ru), 0);
         aUsdc.approve(address(valva), 1000e6);
         valva.postAsk{value: DEP}(M.SYRUP_USDC, 1000e6, 9850, deadline);
         vm.stopPrank();

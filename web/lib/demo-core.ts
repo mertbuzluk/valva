@@ -138,6 +138,24 @@ export class Demo {
     }) as Promise<bigint>;
   }
 
+  /// The syrupUSDC supply cap on Monad mainnet is full (75M, 19 Dec 2026), so synthetic demo borrowers
+  /// could not supply collateral. On the copy only, lift caps as Aave's risk admin would. Real borrowers
+  /// already have their positions and need no change.
+  async liftCaps() {
+    const ap = MONAD.poolAddressesProvider as Hex;
+    const read = (fn: string) =>
+      this.client.readContract({ address: ap, abi: [{ type: "function", name: fn, stateMutability: "view", inputs: [], outputs: [{ type: "address" }] }], functionName: fn }) as Promise<Hex>;
+    const [aclAdmin, acl, configurator] = await Promise.all([read("getACLAdmin"), read("getACLManager"), read("getPoolConfigurator")]);
+    const admin = botAddress(KEEPER_INDEX);
+    await this.setNative(aclAdmin);
+    await this.setNative(admin);
+    const fn = (name: string, inputs: { type: string }[]) => [{ type: "function", name, stateMutability: "nonpayable", inputs, outputs: [] }] as const;
+    await this.sendAs(aclAdmin, acl, encodeFunctionData({ abi: fn("addRiskAdmin", [{ type: "address" }]), functionName: "addRiskAdmin", args: [admin] } as any));
+    for (const asset of [MONAD.syrup, MONAD.usde, MONAD.usdc] as Hex[])
+      await this.sendAs(admin, configurator, encodeFunctionData({ abi: fn("setSupplyCap", [{ type: "address" }, { type: "uint256" }]), functionName: "setSupplyCap", args: [asset, 0n] } as any));
+    await this.sendAs(admin, configurator, encodeFunctionData({ abi: fn("setBorrowCap", [{ type: "address" }, { type: "uint256" }]), functionName: "setBorrowCap", args: [MONAD.usdc, 0n] } as any));
+  }
+
   // ---------------------------------------------------------------- positions (spec §11)
 
   /// Ayşe: supplies USDC to Aave and holds aUSDC.

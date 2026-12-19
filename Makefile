@@ -22,7 +22,7 @@ build:
 
 ## Tests against a live copy of Monad mainnet (T48: no mocks of Aave or Morpho)
 test:
-	cd contracts && MONAD_RPC=$(MONAD_RPC) forge test -vv
+	cd contracts && forge test --fork-url $(MONAD_RPC) -vv
 
 fork:
 	MONAD_RPC=$(MONAD_RPC) ./scripts/fork.sh

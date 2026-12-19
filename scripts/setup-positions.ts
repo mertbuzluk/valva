@@ -20,6 +20,7 @@ async function main() {
   const nB = arg("burak", 10);
   const rand = rng(7);
   console.log(`demo backend=${d.cfg.backend} valva=${d.valva}`);
+  await d.liftCaps();
 
   for (let i = 0; i < nA; i++) {
     const a = botAddress(AYSE_BOT_BASE + i);
