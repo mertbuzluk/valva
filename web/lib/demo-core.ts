@@ -195,7 +195,7 @@ export class Demo {
     const deadline = Number(block.timestamp) + ttlSec;
     const dep = await this.requiredDeposit(amount);
     // UI rule (22.1): approve only what the order needs, never unlimited.
-    if (side === "ask") await this.approve(owner, MONAD.aUsdc as Hex, amount);
+    if (side === "ask") await this.approve(owner, MONAD.aUsdc as Hex, amount + amount / 100_000n + 10n); // Aave 1-wei rounding per partial fill
     else {
       const [pU, pC] = await Promise.all([this.price(MONAD.usdc as Hex), this.price(m.asset)]);
       await this.approve(owner, m.aToken, toCollateral(amount, pU, pC, BigInt(bps), m.decimals) + 10n);

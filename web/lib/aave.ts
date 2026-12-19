@@ -2,6 +2,9 @@ import type { PublicClient } from "viem";
 import { erc20Abi, oracleAbi, poolAbi } from "./abis";
 import { MARKETS, MONAD, type Hex } from "./addresses";
 
+/// Standard Multicall3 (same address on every EVM chain, deployed on Monad). Our clients have no `chain`, so viem needs it explicitly.
+const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11" as const;
+
 const RAY = 10n ** 27n;
 const SECONDS_PER_YEAR = 31_536_000;
 
@@ -40,7 +43,7 @@ export async function readPool(client: PublicClient): Promise<PoolState> {
     { address: MONAD.oracle as Hex, abi: oracleAbi, functionName: "getAssetPrice", args: [MONAD.usdc] },
     ...MARKETS.map((m) => ({ address: MONAD.oracle as Hex, abi: oracleAbi, functionName: "getAssetPrice", args: [m.asset] })),
   ] as const;
-  const r = await client.multicall({ contracts: calls as any, allowFailure: false, blockNumber: block.number });
+  const r = await client.multicall({ contracts: calls as any, allowFailure: false, blockNumber: block.number, multicallAddress: MULTICALL3 });
   const supplied = r[0] as bigint;
   const borrowed = r[1] as bigint;
   const cash = r[2] as bigint;
@@ -88,7 +91,7 @@ export async function readUser(client: PublicClient, user: Hex): Promise<UserPos
     ...MARKETS.map((m) => ({ address: MONAD.oracle as Hex, abi: oracleAbi, functionName: "getAssetPrice", args: [m.asset] })),
   ] as const;
   const [r, mon] = await Promise.all([
-    client.multicall({ contracts: calls as any, allowFailure: false }),
+    client.multicall({ contracts: calls as any, allowFailure: false, multicallAddress: MULTICALL3 }),
     client.getBalance({ address: user }),
   ]);
   const acct = r[2] as readonly bigint[];

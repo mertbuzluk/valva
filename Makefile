@@ -36,7 +36,7 @@ fork-bg:
 	@echo "fork ready at $(FORK_RPC)"
 
 deploy-local:
-	cd contracts && DEPLOY_NAME=local MIN_ORDER_AGE=1 forge script script/Deploy.s.sol --rpc-url $(FORK_RPC) --broadcast --private-key $(ANVIL_PK) -q
+	mkdir -p deployments && cd contracts && DEPLOY_NAME=local MIN_ORDER_AGE=1 forge script script/Deploy.s.sol --rpc-url $(FORK_RPC) --broadcast --private-key $(ANVIL_PK) -q
 	@echo "Valva: $$(node -p 'require("./deployments/local.json").valva')"
 
 positions:

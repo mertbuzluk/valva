@@ -88,7 +88,9 @@ export async function postOrder(opts: {
   let token: Hex;
   if (side === "ask") {
     token = MONAD.aUsdc as Hex;
-    approveAmt = amount;
+    // Aave rounds aToken transfers up by 1 wei, so each partial fill uses 1 wei more allowance than it moves.
+    // A tiny buffer keeps an honest order valid across partial fills; Valva still only pulls the matched amount.
+    approveAmt = amount + amount / 100_000n + 10n;
   } else {
     token = m.aToken;
     const col = (await pub.readContract({ address: valva, abi: valvaAbi, functionName: "toCollateral", args: [m.asset, amount, BigInt(bps)] })) as bigint;

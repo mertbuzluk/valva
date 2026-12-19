@@ -192,7 +192,7 @@ I1 tur sonunda kontratta para kalmaz (ücret hariç) · I2 kimse kendi sınırı
 2. **Takas ekranı:** demo cüzdanla Ayşe veya Burak olarak teklif ver, "Turu çalıştır"a bas, takası gör.
 3. **TOPLU TUR:** 50 + 50 kişilik turun tekrarı. **ASİSTAN:** pozisyonunu sade Türkçeyle anlatır.
 
-**Kendi bilgisayarında.** Gerekenler: [Foundry](https://getfoundry.sh), Node.js 20+ ve git. **Hiçbir gizli anahtar gerekmez**: herkese açık Monad RPC'si ve anvil'in açık test cüzdanları yeterli. Windows'ta komutları **Git Bash** veya **WSL** içinde çalıştırın (`make` ve `bash` gerekir).
+**Kendi bilgisayarında.** Gerekenler: [Foundry](https://getfoundry.sh), Node.js 20+ ve git. **Hiçbir gizli anahtar gerekmez**: herkese açık Monad RPC'si ve anvil'in açık test cüzdanları yeterli.
 
 **A) 1–2 dakikalık kontrol: tek bir gerçek takas**
 
@@ -209,15 +209,16 @@ Bu test gerçek Monad Aave havuzunun o anki kopyasında Ayşe ile Burak'ı eşle
 cd contracts && forge test --fork-url https://rpc.monad.xyz -vv
 ```
 
-**C) Siteyi yerelde açmak (ilk kurulum birkaç dakika)**
+**C) Siteyi yerelde açmak (toplam ~8–10 dakika)**
 
 ```bash
 git clone --recurse-submodules https://github.com/mertbuzluk/valva && cd valva
-cp .env.example .env
-make demo
+npm run demo
 ```
 
-`make demo` sırasıyla şunları yapar: bağımlılıkları kurar → kontratı derler → Monad ana ağının yerel kopyasını açar → Valva'yı kopyaya kurar → demo Ayşe/Burak pozisyonlarını hazırlar → siteyi başlatır. Ardından <http://localhost:3000/radar> adresini açın.
+Windows (PowerShell / cmd), macOS ve Linux'ta aynı komut çalışır; `make` gerekmez. Foundry Windows'ta Git Bash ile kurulduysa da sorun olmaz, komut `~/.foundry/bin` klasörünü kendisi bulur. Ekranda 6 adım sırayla görünür: bağımlılıklar (~20 sn) → kontrat derleme (~45 sn) → Monad ana ağının yerel kopyası (~5 sn) → Valva'nın kopyaya kurulması (~5 sn) → demo Ayşe/Burak pozisyonları (**5–6 dk, bu adımda ekran sessizdir, takılmadı**) → site. Ardından <http://localhost:3000/radar> adresini açın. Kapatmak için `Ctrl+C`. Sitede "Turu çalıştır" bir tur için 10 saniye ile 1,5 dakika arası sürebilir.
+
+`make` kullananlar için aynı adımlar: `make demo`.
 
 Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `npm run find-borrowers`, `npm run tenderly-setup`.
 
