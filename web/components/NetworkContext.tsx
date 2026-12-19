@@ -32,7 +32,7 @@ export function NetworkSwitch() {
 export function NetworkBanner() {
   const { network } = useNetwork();
   return network === "demo" ? (
-    <div className="banner">Demo — işlemler Monad ana ağının kopyası üzerindedir, gerçek para kullanılmaz.</div>
+    <div className="banner">Demo: gerçek para kullanılmaz. RADAR, Monad ana ağını canlı okur.</div>
   ) : (
     <div className="banner main">Monad ana ağı: sadece okuma. Gönder butonu kapalı; ana ağ bağımsız denetimden sonra açılacak.</div>
   );

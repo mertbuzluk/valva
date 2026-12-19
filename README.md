@@ -210,7 +210,7 @@ I1 tur sonunda kontratta para kalmaz (ücret hariç) · I2 kimse kendi sınırı
 
 **Tarayıcıdan (en kolay):** canlı demo _(yayından sonra buraya eklenecek)_
 1. **RADAR:** Monad Aave USDC havuzunun gerçek durumu, canlı.
-2. **Takas ekranı:** demo cüzdanla Ayşe veya Burak olarak teklif ver, "Turu çalıştır"a bas, takası gör.
+2. **Takas ekranı:** Ayşe veya Burak olarak teklif ver, turu gör. Yayındaki sitede bu ekran **önizleme modundadır**: Valva'nın tek fiyat kuralı tarayıcıda örnek bir defterle hesaplanır, zincire işlem gitmez ([`ExchangePreview.tsx`](web/components/ExchangePreview.tsx)). Gerçek takas, gerçek Aave ve Morpho ile aşağıdaki C) adımında tek komutla çalışır.
 3. **TOPLU TUR:** 50 + 50 kişilik turun tekrarı. **ASİSTAN:** pozisyonunu sade Türkçeyle anlatır.
 
 **Kendi bilgisayarında.** Gerekenler: [Foundry](https://getfoundry.sh), Node.js 20+ ve git. **Hiçbir gizli anahtar gerekmez**: herkese açık Monad RPC'si ve anvil'in açık test cüzdanları yeterli.
