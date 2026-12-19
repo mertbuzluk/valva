@@ -4,7 +4,7 @@
 
 Aave'de parasını çekemeyen yatırımcı ile borcunu kapatmak isteyen borçluyu **Monad'da tek işlemde** buluşturan, izin gerektirmeyen bir çıkış pazarı. Aave'de hiçbir değişiklik gerekmez, kimse kimseye para emanet etmez, kasadaki nakde dokunulmaz.
 
-`Monad ana ağı (chain 143)` · `Aave V3.7` · `Morpho Blue` · `Solidity / Foundry` · `Next.js` · **55 test + 6 invariant gerçek Monad ana ağ kopyasında geçti**
+**Canlı site: <https://valva.vercel.app>** · `Monad ana ağı (chain 143)` · `Aave V3.7` · `Morpho Blue` · `Solidity / Foundry` · `Next.js` · **55 test + 6 invariant gerçek Monad ana ağ kopyasında geçti**
 
 ---
 
@@ -208,7 +208,7 @@ I1 tur sonunda kontratta para kalmaz (ücret hariç) · I2 kimse kendi sınırı
 
 ## 7. Nasıl denenir
 
-**Tarayıcıdan (en kolay):** canlı demo _(yayından sonra buraya eklenecek)_
+**Tarayıcıdan (en kolay):** **<https://valva.vercel.app>**
 1. **RADAR:** Monad Aave USDC havuzunun gerçek durumu, canlı.
 2. **Takas ekranı:** Ayşe veya Burak olarak teklif ver, turu gör. Yayındaki sitede bu ekran **önizleme modundadır**: Valva'nın tek fiyat kuralı tarayıcıda örnek bir defterle hesaplanır, zincire işlem gitmez ([`ExchangePreview.tsx`](web/components/ExchangePreview.tsx)). Gerçek takas, gerçek Aave ve Morpho ile aşağıdaki C) adımında tek komutla çalışır.
 3. **TOPLU TUR:** 50 + 50 kişilik turun tekrarı. **ASİSTAN:** pozisyonunu sade Türkçeyle anlatır.
