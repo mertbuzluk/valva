@@ -77,7 +77,9 @@ export function Exchange() {
       else if (res.status === 409) log({ label: "Bu cüzdan daha önce yüklenmiş; mevcut pozisyon kullanılıyor" });
       else throw new Error(j.error || "yükleme başarısız");
       const p = await loadPos(addr, "demo");
-      if (p) setAmount(Math.floor(r === "ayse" ? p.aUsdc : p.debt) || 1000);
+      // Ayşe: what she holds (rounded down). Burak: rounded UP so the bid covers Aave's rounding and the
+      // contract repays min(bid, current debt) = the whole debt.
+      if (p) setAmount((r === "ayse" ? Math.floor(p.aUsdc) : Math.ceil(p.debt)) || 1000);
     } catch (e) {
       setError((e as Error).message);
     } finally {

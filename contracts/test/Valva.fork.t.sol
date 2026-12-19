@@ -44,6 +44,9 @@ contract ValvaHarness is Valva {
 /// @notice Fork tests against the real Monad mainnet state (spec §12, §22).
 ///         Run: forge test --fork-url https://rpc.monad.xyz   (or MONAD_RPC=... forge test)
 contract ValvaForkTest is ValvaBase {
+    /// Aave rounds variable debt up, so a borrower who borrowed exactly X owes X + 1–2 wei. A bid of exactly X
+    /// therefore leaves at most 2 wei (0.000002 USDC). A bid at or above the current debt closes it fully (T35).
+    uint256 internal constant DEBT_DUST = 2;
     // =========================================================================================
     // Core (T1–T12)
     // =========================================================================================
@@ -61,7 +64,7 @@ contract ValvaForkTest is ValvaBase {
 
         assertGt(roundId, 0);
         (, uint256 price,,) = valva.getRound(roundId);
-        assertEq(debtUsdc.balanceOf(burak), 0, "burak debt");
+        assertLe(debtUsdc.balanceOf(burak), DEBT_DUST, "burak debt");
         assertLe(aUsdc.balanceOf(ayse), 3, "ayse aUSDC");
         uint256 got = syrup.balanceOf(ayse) + aSyrup.balanceOf(ayse);
         assertGe(got, valva.toCollateral(M.SYRUP_USDC, 1000e6, 9850), "ayse min");
@@ -84,7 +87,7 @@ contract ValvaForkTest is ValvaBase {
         _bid(burak, 1000e6, 9950);
         uint256 cashBefore = _cash();
         _settle();
-        assertEq(debtUsdc.balanceOf(burak), 0);
+        assertLe(debtUsdc.balanceOf(burak), DEBT_DUST);
         assertGt(syrup.balanceOf(ayse) + aSyrup.balanceOf(ayse), 0);
         assertEq(_cash(), cashBefore);
     }
@@ -183,6 +186,7 @@ contract ValvaForkTest is ValvaBase {
         uint256 d2 = _bid(b2, 1000e6, 9950);
         uint256 d3 = _bid(b3, 3000e6, 9850); // too cheap
 
+        vm.roll(block.number + 1); // orders must be minOrderAge blocks old before they count
         (uint256 qp, uint256 qv,) = valva.quote(M.SYRUP_USDC);
         uint256 roundId = _settle();
         (, uint256 price,, Valva.Pair[] memory pairs) = valva.getRound(roundId);
@@ -271,7 +275,7 @@ contract ValvaForkTest is ValvaBase {
         uint256 filled = (aUsdc.balanceOf(a1) <= 3 ? 1 : 0) + (aUsdc.balanceOf(a2) <= 3 ? 1 : 0);
         assertEq(filled, 1, "exactly one ask filled");
         assertGt(debtUsdc.balanceOf(b1), 0);
-        assertEq(debtUsdc.balanceOf(b2), 0);
+        assertLe(debtUsdc.balanceOf(b2), DEBT_DUST);
         assertEq(valva.credits(b1), 0, "no slash");
     }
 
@@ -409,7 +413,7 @@ contract ValvaForkTest is ValvaBase {
         _ask(ayse, 100_000e6, 9850);
         _bid(burak, 100_000e6, 9950);
         _settle();
-        assertEq(debtUsdc.balanceOf(burak), 0);
+        assertLe(debtUsdc.balanceOf(burak), DEBT_DUST);
     }
 
     /// T22: interest accrues for a while, swap still works with ±1 wei rounding.
@@ -623,7 +627,7 @@ contract ValvaForkTest is ValvaBase {
         valva.postBid{value: DEP}(M.USDE, 1000e6, 9950, deadline);
         vm.roll(block.number + 1);
         valva.settle(M.USDE);
-        assertEq(debtUsdc.balanceOf(burak), 0);
+        assertLe(debtUsdc.balanceOf(burak), DEBT_DUST);
         uint256 got = usde.balanceOf(ayse) + aUsde.balanceOf(ayse);
         assertGe(got, valva.toCollateral(M.USDE, 1000e6, 9850));
         assertGt(got, 900e18);
@@ -660,6 +664,7 @@ contract ValvaForkTest is ValvaBase {
         address burak = _burak("burak", 1000e6);
         _ask(ayse, 1000e6, 9850);
         _bid(burak, 1000e6, 9950);
+        vm.roll(block.number + 1);
         (uint256 p0,,) = valva.quote(M.SYRUP_USDC);
         address ghost = makeAddr("ghost");
         vm.deal(ghost, 10 ether);
