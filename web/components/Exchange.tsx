@@ -137,6 +137,7 @@ export function Exchange() {
     try {
       const { pub, wallet } = await demoClients();
       setBefore(pos);
+      setRound(null);
       log({ label: "Nakit kapısı: aUSDC alacağın, USDC ödeyen alıcıya tek işlemde geçiyor" });
       await sellForCash({ pub, wallet, cash: cfg.cash, offer: cashOffer, amount: BigInt(Math.round(amount * 1e6)), onStep: log });
       await loadPos(address, "demo");
@@ -149,6 +150,7 @@ export function Exchange() {
 
   async function runRound(scenario?: "cheat") {
     setBusy(true);
+    setBefore(pos);
     setError(null);
     log({ label: scenario === "cheat" ? "Hile denemesi: bir borçlu teklif verip son anda iznini geri çekiyor…" : "Tur çalışıyor: ön kontrol → tek fiyat → anlık borçla takas" });
     log({ label: "Demo ağında blok ilerletip her çifti tek tek takas ediyoruz; bu 1–2 dakika sürebilir, sayfayı kapatmayın." });
@@ -307,7 +309,9 @@ export function Exchange() {
             {role === "ayse" && network === "demo" && cfg?.cash && (
               <div className="stat" style={{ marginTop: 12 }}>
                 <div className="k">Hemen nakit lazımsa: nakit kapısı</div>
-                {cashOffer ? (
+                {pos && pos.aUsdc + 0.000001 < amount ? (
+                  <p className="muted" style={{ fontSize: 13 }}>aUSDC bakiyen ({fmtNum(pos.aUsdc)}) bu tutara yetmiyor; tutarı düşür ya da önce Aave'ye USDC yatır.</p>
+                ) : cashOffer ? (
                   <>
                     <div className="v">%{fmtNum(cashOffer.priceBps / 100)} fiyatla {fmtNum(Number(cashOffer.toSeller) / 1e6)} USDC</div>
                     <p className="muted" style={{ fontSize: 13 }}>

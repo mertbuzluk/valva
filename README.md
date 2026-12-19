@@ -224,7 +224,7 @@ forge test --fork-url https://rpc.monad.xyz --match-test test_T1_singleSwap -vv
 
 Bu test gerçek Monad Aave havuzunun o anki kopyasında Ayşe ile Burak'ı eşleştirir ve takası yapar. `[PASS]` görmeniz yeterli.
 
-**B) Tüm testler (~15–20 dakika, herkese açık RPC hızına bağlı)**
+**B) Tüm testler (~30–35 dakika, herkese açık RPC hızına bağlı)**
 
 ```bash
 cd contracts && forge test --fork-url https://rpc.monad.xyz -vv

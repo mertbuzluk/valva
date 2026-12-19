@@ -95,7 +95,11 @@ export async function postOrder(opts: {
     const open = (await pub.readContract({ address: valva, abi: valvaAbi, functionName: "askOpen", args: [account.address] })) as bigint;
     const bal = (await pub.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [account.address] })) as bigint;
     if (bal < open + amount)
-      throw new Error(`Açık tekliflerin (${Number(open) / 1e6} USDC) ile bu teklif birlikte aUSDC bakiyeni aşıyor. Önce bir teklifini iptal et ya da tutarı düşür.`);
+      throw new Error(
+        open > 0n
+          ? `Açık tekliflerin (${Number(open) / 1e6} USDC) ile bu teklif birlikte aUSDC bakiyeni (${Number(bal) / 1e6}) aşıyor. Önce bir teklifini iptal et ya da tutarı düşür.`
+          : `aUSDC bakiyen (${Number(bal) / 1e6}) bu teklif için yetmiyor. Tutarı düşür ya da önce Aave'ye USDC yatır.`,
+      );
     approveAmt = open + amount + (open + amount) / 100_000n + 10n;
   } else {
     token = m.aToken;
