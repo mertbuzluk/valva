@@ -497,6 +497,10 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
             return;
         }
         if (amt > debt) amt = debt;
+        if (amt == 0) {
+            emit PairFailed(roundId, idx, address(0));
+            return;
+        }
 
         // Re-check approvals and balances: a party that withdrew permission is blamed and slashed (T5).
         if (aUsdc.allowance(a.owner, address(this)) < amt || aUsdc.balanceOf(a.owner) < amt) {
@@ -515,6 +519,8 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
         // Unexpected failures inside the swap (Aave health factor, caps, ...) roll back only this pair, no penalty (S6).
         try this.executePair(roundId, idx, amt) returns (uint256 toAyse) {
             emit PairExecuted(roundId, p.askId, p.bidId, amt, toAyse);
+            // Debt fully closed: the rest of the bid has nothing left to repay.
+            if (debtUsdc.balanceOf(b.owner) == 0) b.remaining = 0;
         } catch {
             emit PairFailed(roundId, idx, address(0));
         }
@@ -647,7 +653,7 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
     function _drop(uint256 packed, address victim) internal {
         uint256 id = packed >> 8;
         uint8 status = uint8(packed);
-        if (status == R_EXPIRED || status == R_DUST) _close(id, status);
+        if (status == R_EXPIRED || status == R_DUST || status == R_DEBT_REPAID) _close(id, status);
         else _slash(id, status, victim == orders[id].owner ? address(0) : victim);
     }
 
@@ -696,7 +702,9 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
             if (aUsdc.balanceOf(o.owner) < amt) return (R_BALANCE, 0);
         } else {
             uint256 debt = debtUsdc.balanceOf(o.owner);
-            if (debt == 0) return (R_NO_DEBT, 0); // fake bid (T6)
+            // No debt at all: a fake bid (T6) is slashed; a bid that already filled partly and whose debt is
+            // now gone (repaid or filled elsewhere) just closes without penalty (22.2 #3).
+            if (debt == 0) return (o.remaining < o.amount ? R_DEBT_REPAID : R_NO_DEBT, 0);
             if (debt < amt) amt = debt; // shrinks, no penalty (22.2 #3)
             if (amt < minOrder) return (R_DUST, 0);
             uint256 colMax = _toCollateral(o.market, amt, o.limitBps);
