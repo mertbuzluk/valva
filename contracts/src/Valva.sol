@@ -194,6 +194,10 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
     uint8 public constant R_DUST = 5;
     uint8 public constant R_FILLED = 6;
     uint8 public constant R_DEBT_REPAID = 7;
+    uint8 public constant R_UNHEALTHY = 8;
+    /// @dev Aave rounds aToken transfers up and spends 1 wei more allowance than it moves on each fill, so an
+    ///      exact approval can end a few wei short. Shortfalls up to this are rounding, not cheating.
+    uint256 internal constant ROUNDING = 3;
     uint8 public constant D_RESERVE = 1;
     uint8 public constant D_BREAKER = 2;
 
@@ -267,9 +271,9 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
 
     /// @notice Lists an Aave reserve as a collateral market. Only assets Aave already lists can be added.
     function addMarket(address asset, address refFeed) external onlyOwner {
-        require(!markets[asset].listed && asset != address(usdc), "listed");
+        if (markets[asset].listed || asset == address(usdc)) revert UnknownMarket();
         IPool.ReserveDataLegacy memory d = pool.getReserveData(asset);
-        require(d.aTokenAddress != address(0), "not an Aave reserve");
+        if (d.aTokenAddress == address(0)) revert UnknownMarket();
         markets[asset] = Market({
             listed: true,
             decimals: IERC20Metadata(asset).decimals(),
@@ -497,22 +501,32 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
             return;
         }
         if (amt > debt) amt = debt;
-        if (amt == 0) {
-            emit PairFailed(roundId, idx, address(0));
-            return;
-        }
 
         // Re-check approvals and balances: a party that withdrew permission is blamed and slashed (T5).
-        if (aUsdc.allowance(a.owner, address(this)) < amt || aUsdc.balanceOf(a.owner) < amt) {
+        // A shortfall of a few wei is Aave rounding: trade slightly less instead of slashing.
+        uint256 lim = Math.min(aUsdc.allowance(a.owner, address(this)), aUsdc.balanceOf(a.owner));
+        if (lim + ROUNDING < amt) {
             _slash(p.askId, R_ALLOWANCE, b.owner);
             emit PairFailed(roundId, idx, a.owner);
             return;
         }
-        uint256 colMax = _toCollateral(r.market, amt, r.priceBps);
+        if (lim <= amt) amt = lim > 1 ? lim - 1 : 0; // a fill may use 1 wei more allowance than it moves
         IERC20 aCol = IERC20(markets[r.market].aToken);
-        if (aCol.allowance(b.owner, address(this)) < colMax || aCol.balanceOf(b.owner) < colMax) {
+        uint256 colMax = _toCollateral(r.market, amt, r.priceBps);
+        lim = Math.min(aCol.allowance(b.owner, address(this)), aCol.balanceOf(b.owner));
+        if (lim + ROUNDING < colMax) {
             _slash(p.bidId, R_ALLOWANCE, a.owner);
             emit PairFailed(roundId, idx, b.owner);
+            return;
+        }
+        if (lim <= colMax) {
+            amt = lim > 2 ? amt * (lim - 2) / colMax : 0;
+            colMax = _toCollateral(r.market, amt, r.priceBps);
+        }
+        // Ayşe receives the collateral itself, never another receipt stuck in a full reserve: if that reserve
+        // has no cash right now, skip the pair without penalty (both orders stay for a later round).
+        if (amt == 0 || IERC20(r.market).balanceOf(address(aCol)) < colMax) {
+            emit PairFailed(roundId, idx, address(0));
             return;
         }
 
@@ -522,6 +536,10 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
             // Debt fully closed: the rest of the bid has nothing left to repay.
             if (debtUsdc.balanceOf(b.owner) == 0) b.remaining = 0;
         } catch {
+            // Burak's position is liquidatable, so Aave won't release his collateral: his bid can't fill and
+            // leaves the book without penalty instead of taking the best slot every round.
+            (,,,,, uint256 hf) = pool.getUserAccountData(b.owner);
+            if (hf < 1e18) _close(p.bidId, R_UNHEALTHY);
             emit PairFailed(roundId, idx, address(0));
         }
     }
@@ -605,13 +623,11 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
         keeperFees[market][keeper] += toKeeper;
         totalKeeperFees[market] += toKeeper;
 
-        if (IERC20(market).balanceOf(address(aCol)) >= toAyse) {
+        // Always the asset itself (cash checked in _tryPair), never a receipt.
+        {
             uint256 aBefore = aCol.balanceOf(address(this));
             if (pool.withdraw(market, toAyse, ayse) != toAyse) revert ShortReceived();
             if (aBefore - aCol.balanceOf(address(this)) > toAyse + 1) revert LimitBreached();
-        } else {
-            // Reserve cash is lent out (USDe): Ayşe gets the receipt and withdraws later.
-            aCol.safeTransfer(ayse, toAyse);
         }
 
         // 4. Pull Ayşe's aUSDC (exactly the matched amount) and withdraw it. Works at 100% utilisation
@@ -698,8 +714,8 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
         amt = o.remaining;
         if (amt < minOrder) return (R_DUST, 0);
         if (o.isAsk) {
-            if (aUsdc.allowance(o.owner, address(this)) < amt) return (R_ALLOWANCE, 0);
-            if (aUsdc.balanceOf(o.owner) < amt) return (R_BALANCE, 0);
+            if (aUsdc.allowance(o.owner, address(this)) + ROUNDING < amt) return (R_ALLOWANCE, 0);
+            if (aUsdc.balanceOf(o.owner) + ROUNDING < amt) return (R_BALANCE, 0);
         } else {
             uint256 debt = debtUsdc.balanceOf(o.owner);
             // No debt at all: a fake bid (T6) is slashed; a bid that already filled partly and whose debt is
@@ -709,8 +725,8 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
             if (amt < minOrder) return (R_DUST, 0);
             uint256 colMax = _toCollateral(o.market, amt, o.limitBps);
             IERC20 aCol = IERC20(markets[o.market].aToken);
-            if (aCol.allowance(o.owner, address(this)) < colMax) return (R_ALLOWANCE, 0);
-            if (aCol.balanceOf(o.owner) < colMax) return (R_BALANCE, 0);
+            if (aCol.allowance(o.owner, address(this)) + ROUNDING < colMax) return (R_ALLOWANCE, 0);
+            if (aCol.balanceOf(o.owner) + ROUNDING < colMax) return (R_BALANCE, 0);
         }
         // Orders must age before they can join a round (22.1 last-second sniping).
         if (block.number < o.postBlock + minOrderAge) return (0, 0);
@@ -1022,17 +1038,5 @@ contract Valva is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
 
     function marketCount() external view returns (uint256) {
         return marketList.length;
-    }
-
-    /// @notice Sum of active remaining amounts per side (RADAR "Valva'da bekleyen").
-    function openInterest(address market) external view returns (uint256 asks, uint256 bids) {
-        uint256[] storage a = _book[market][true];
-        for (uint256 i; i < a.length; ++i) asks += orders[a[i]].remaining;
-        uint256[] storage b = _book[market][false];
-        for (uint256 i; i < b.length; ++i) bids += orders[b[i]].remaining;
-        a = _wait[market][true];
-        for (uint256 i; i < a.length; ++i) asks += orders[a[i]].remaining;
-        b = _wait[market][false];
-        for (uint256 i; i < b.length; ++i) bids += orders[b[i]].remaining;
     }
 }
