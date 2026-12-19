@@ -302,7 +302,7 @@ Monad ana ağı (chain 143). Aave adresleri Aave'nin resmi adres defterinden (Aa
 
 **Sonraki adımlar:**
 - **Faiz avcısı:** borcu olmayan syrupUSDC/USDe sahipleri, havuz doluyken yüksek faiz kazanmak için Ayşe'nin alacağını alır. Böylece Ayşe'nin karşısına borçluların yanında ikinci bir alıcı grubu gelir.
-- **Yedek anlık borç:** Morpho'nun yanında Aave'nin `flashLoanSimple`'ı.
+- **İkinci anlık borç kaynağı:** Morpho'daki USDC yetmezse çift bugün cezasız bekliyor. Aave'nin kendi anlık borcu bu iş için uygun değil (kasa boşken Aave'den USDC alınamaz ve ücreti USDC ister), bu yüzden Morpho dışındaki USDC havuzları (ör. DEX flash swap) eklenecek; ücreti varsa tur fiyatına yansıtılacak.
 - **Yeni pazarlar:** sUSDe teminatı, USDT0 borcu; Aave V4 geldiğinde V4 desteği.
 
 ---
