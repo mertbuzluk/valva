@@ -76,8 +76,10 @@ abstract contract ValvaBase is Test {
     ///      This only changes caps on the local fork; Valva's logic is unaffected.
     function _liftCaps() internal {
         IPoolAddressesProvider ap = IPoolAddressesProvider(M.POOL_ADDRESSES_PROVIDER);
-        vm.prank(ap.getACLAdmin());
-        IACLManager(ap.getACLManager()).addRiskAdmin(address(this));
+        IACLManager acl = IACLManager(ap.getACLManager());
+        address aclAdmin = ap.getACLAdmin();
+        vm.prank(aclAdmin); // prank must hit addRiskAdmin itself, so the getters run first
+        acl.addRiskAdmin(address(this));
         IPoolConfigurator cfg = IPoolConfigurator(ap.getPoolConfigurator());
         cfg.setSupplyCap(M.SYRUP_USDC, 0);
         cfg.setSupplyCap(M.USDE, 0);
