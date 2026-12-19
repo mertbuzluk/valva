@@ -4,7 +4,8 @@
 // No secrets: public Monad RPC + anvil's public test key #0 (never holds real funds).
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, copyFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { resolve, dirname, join, delimiter } from "node:path";
+import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -60,9 +61,13 @@ function cleanup() {
 process.on("exit", cleanup);
 process.on("SIGINT", () => { cleanup(); process.exit(0); });
 
+// foundryup on Windows adds ~/.foundry/bin only to Git Bash's .bashrc; PowerShell/cmd don't see it.
+const foundryBin = join(homedir(), ".foundry", "bin");
+if (existsSync(foundryBin)) process.env.PATH = foundryBin + delimiter + process.env.PATH;
+
 for (const c of ["forge", "anvil"]) {
   if (!have(c)) {
-    console.error(`HATA: "${c}" bulunamadı. Foundry'yi kurun: https://getfoundry.sh (Windows: foundryup).`);
+    console.error(`HATA: "${c}" bulunamadı. Foundry'yi kurun: https://getfoundry.sh. Kuruluysa forge'un bulunduğu klasörü PATH'e ekleyin.`);
     process.exit(1);
   }
 }

@@ -216,7 +216,7 @@ git clone --recurse-submodules https://github.com/mertbuzluk/valva && cd valva
 npm run demo
 ```
 
-Windows (PowerShell / cmd), macOS ve Linux'ta aynı komut çalışır; `make` gerekmez. Ekranda 6 adım sırayla görünür: bağımlılıklar (~20 sn) → kontrat derleme (~45 sn) → Monad ana ağının yerel kopyası (~5 sn) → Valva'nın kopyaya kurulması (~5 sn) → demo Ayşe/Burak pozisyonları (**5–6 dk, bu adımda ekran sessizdir, takılmadı**) → site. Ardından <http://localhost:3000/radar> adresini açın. Kapatmak için `Ctrl+C`.
+Windows (PowerShell / cmd), macOS ve Linux'ta aynı komut çalışır; `make` gerekmez. Foundry Windows'ta Git Bash ile kurulduysa da sorun olmaz, komut `~/.foundry/bin` klasörünü kendisi bulur. Ekranda 6 adım sırayla görünür: bağımlılıklar (~20 sn) → kontrat derleme (~45 sn) → Monad ana ağının yerel kopyası (~5 sn) → Valva'nın kopyaya kurulması (~5 sn) → demo Ayşe/Burak pozisyonları (**5–6 dk, bu adımda ekran sessizdir, takılmadı**) → site. Ardından <http://localhost:3000/radar> adresini açın. Kapatmak için `Ctrl+C`. Sitede "Turu çalıştır" bir tur için 10 saniye ile 1,5 dakika arası sürebilir.
 
 `make` kullananlar için aynı adımlar: `make demo`.
 

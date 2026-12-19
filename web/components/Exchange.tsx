@@ -117,6 +117,7 @@ export function Exchange() {
     setBusy(true);
     setError(null);
     log({ label: scenario === "cheat" ? "Hile denemesi: bir borçlu teklif verip son anda iznini geri çekiyor…" : "Tur çalışıyor: ön kontrol → tek fiyat → anlık borçla takas" });
+    log({ label: "Demo ağında blok ilerletip her çifti tek tek takas ediyoruz; bu 1–2 dakika sürebilir, sayfayı kapatmayın." });
     try {
       const res = await fetch("/api/run-round", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ market, scenario }) });
       const j = await res.json();
