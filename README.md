@@ -128,7 +128,7 @@ Kısa cevap: **Bu problemin parçalarına dokunan çözümler var, ama hiçbiri 
 Çünkü alternatifi belirsiz süre beklemek ya da alacağını indirimle satmak. Valva'da teklifini kendisi belirler (ör. "en az %99,5 değerinde teminat"), bu sınırın altında asla dolmaz. Teminat olarak syrupUSDC veya USDe alır; bunlar dolar bazlı, faiz getiren varlıklar.
 
 **Ayşe nakit yerine teminat alıyor, bu sorun değil mi?**
-Ayşe'nin aldığı syrupUSDC ve USDe dolar bazlı, faiz getiren varlıklardır; elinde tutup getiri kazanmaya devam edebilir. Hangi teminatı ve hangi fiyatı kabul edeceğine kendisi karar verir. Kasa kilitliyken "hiç çıkamamak" yerine değeri korunan bir varlığa anında geçmek demektir.
+Ayşe'nin aldığı syrupUSDC ve USDe dolar bazlı, faiz getiren varlıklardır; elinde tutup getiri kazanmaya devam edebilir. Hangi teminatı ve hangi fiyatı kabul edeceğine kendisi karar verir. Kasa kilitliyken "hiç çıkamamak" yerine değeri korunan bir varlığa anında geçmek demektir. Ayşe'ye giden her zaman varlığın kendisidir, başka bir kasada kilitli bir makbuz değil: teminat kasasında o an nakit yoksa takas cezasız bekler.
 
 **Burak neden kullansın?**
 Havuz dolunca borç faizi yükselir, Burak borcunu kapatmak ister. Bugün bunun için teminatını borsada satması gerekir (kayma + ücret). Valva'da teminatı doğrudan Ayşe'ye geçer, borsaya hiç uğramaz.
@@ -245,6 +245,9 @@ Diğer komutlar: `make toplu-tur` (50+50 tur), `make keeper`, `make slither`, `n
 | Devre kesici + Aave rezerv kontrolü | Bozuk fiyatla ya da durdurulmuş Aave'de takas |
 | Kontrat güncellenemez, yönetici para çekemez, hazine `immutable` | Yönetici kaynaklı fon kaybı |
 | Pull ödemeler (`withdrawDeposit`, `claimFee`) | Bir kullanıcının turu kilitlemesi |
+| Ayşe her zaman teminatın **kendisini** alır; teminat kasasında nakit yoksa çift cezasız bekler | Ayşe'nin bir kilitli kasadan çıkıp başka bir kilitli kasaya girmesi |
+| Tasfiye edilebilir durumdaki borçlunun teklifi cezasız kapanır | Takas edilemeyen bir teklifin her turda defteri tıkaması |
+| Aave'nin birkaç wei'lik yuvarlaması ceza sayılmaz | İzni tam tutar kadar veren dürüst kullanıcının cezalanması |
 | Arayüz asla sınırsız izin istemez; yapay zeka anahtarı sadece sunucuda | Cüzdan ve anahtar sızıntısı |
 
 **Uç durumlar da düşünüldü:** wash trading kârsızdır (%0,1 ücret ödenir, sadece %20'si keeper'a döner). Herhangi bir sebeple sistem durdurulsa bile fonlar zaten kullanıcıların cüzdanındadır; Valva'da kilitli para yoktur.
