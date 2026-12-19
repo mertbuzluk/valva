@@ -821,7 +821,9 @@ contract ValvaForkTest is ValvaBase {
         vm.prank(keeper);
         valva.settle(M.SYRUP_USDC);
         assertFalse(_active(id), "ask done");
-        assertEq(valva.credits(b1) + valva.credits(b2), 0, "nobody got a slashed deposit");
+        // Closed orders get their own deposit back; a slash would have paid someone else on top.
+        assertEq(valva.credits(b1), valva.requiredDeposit(700e6), "b1 only own deposit");
+        assertEq(valva.credits(b2), valva.requiredDeposit(200e6), "b2 only own deposit");
         assertGt(valva.credits(ayse), 0, "ayse deposit refunded, not slashed");
         assertLe(debtUsdc.balanceOf(b2), DEBT_DUST, "b2 closed");
         assertLe(aUsdc.balanceOf(ayse), 4, "ayse fully out");
