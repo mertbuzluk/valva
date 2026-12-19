@@ -6,6 +6,7 @@ import { MARKETS, MONAD, explorerAddress } from "@/lib/addresses";
 import { fmtBps, fmtNum, short } from "@/lib/format";
 import { bestCashOffer, demoChain, demoClients, getConfig, injectedWallet, postOrder, sellForCash, type CashOffer, type RuntimeConfig, type Step } from "@/lib/wallet";
 import { useNetwork } from "./NetworkContext";
+import { ExchangePreview } from "./ExchangePreview";
 
 type Role = "ayse" | "burak";
 type Position = { aUsdc: number; debt: number; collateral: { key: string; amount: number }[]; healthFactor: number | null; mon: number };
@@ -196,6 +197,9 @@ export function Exchange() {
   const debtZero = before && pos && role === "burak" && pos.debt < before.debt - 1;
 
   const demoReady = network === "demo" && cfg?.interactive;
+
+  // Hosted site without a demo chain: show the in-browser preview instead of disabled buttons.
+  if (network === "demo" && cfg && !cfg.interactive) return <ExchangePreview />;
 
   return (
     <div className="grid g2">
