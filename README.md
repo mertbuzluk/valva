@@ -118,6 +118,8 @@ Uygulanan kurallar (şartname 22.0–22.4):
 
 ### Testler ve araçlar
 
+**Sonuç (19 Aralık 2026, canlı Monad ana ağ kopyası):** 44/44 fork testi ve 6/6 invariant geçti; tek çift takas (settle + takas) 1,72M gaz, 20 çiftlik grup ~13,5M gaz. Ayrıntı: [`docs/test-results.md`](docs/test-results.md).
+
 | Ne | Nerede |
 |---|---|
 | Fork testleri T1–T41 (gerçek Monad durumu) | [`contracts/test/Valva.fork.t.sol`](contracts/test/Valva.fork.t.sol) |
