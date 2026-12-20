@@ -1,5 +1,6 @@
 "use client";
 import { useRadar } from "@/components/useRadar";
+import { RecordedBook } from "@/components/RecordedBook";
 import { fmtBps, fmtNum, fmtPct, fmtUsd } from "@/lib/format";
 import { demoTxUrl } from "@/lib/networks";
 
@@ -51,8 +52,10 @@ export default function Radar() {
       )}
       <div style={{ height: 24 }} />
       <h2>Valva’da bekleyen</h2>
-      {!d || d.error ? (
-        <div className="card muted">{d?.error || "…"}</div>
+      {!d ? (
+        <div className="card muted">…</div>
+      ) : d.error ? (
+        <RecordedBook note={d.error} />
       ) : (
         <>
           <div className="grid g2">
