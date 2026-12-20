@@ -1,0 +1,8 @@
+# Railway: hosted demo network for the live site (see hosting/Dockerfile).
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "hosting/Dockerfile"
+
+[deploy]
+healthcheckPath = "/"
+restartPolicyType = "ON_FAILURE"
